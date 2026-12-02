@@ -52,6 +52,59 @@ SI AGGIORNA DA SOLO
   la password di quell'account puo' cambiare il programma su tutti i PC:
   tienila al sicuro e attiva la verifica in due passaggi su GitHub.
 
+USARLO DAL TELEFONO (dalla versione 3.1)
+  Il programma resta sul computer: e' il computer che legge i siti. Il
+  telefono fa da schermo: scrivi l'auto, premi Cerca e vedi gli annunci a
+  schede, con foto, prezzo, km, anno e cambio.
+  Come si attiva (una volta sola, dal computer):
+    1. Nella pagina del programma apri "Usare il programma dal telefono"
+       e premi "Attiva l'uso dal telefono".
+    2. Compaiono un codice QR, un indirizzo (tipo 192.168.1.20:8790) e un
+       codice di 6 cifre.
+    3. Collega il telefono allo STESSO WI-FI del computer e inquadra il QR
+       con la fotocamera. Oppure scrivi l'indirizzo nel browser del
+       telefono e poi il codice.
+  Il telefono resta collegato per 30 giorni: conviene salvare la pagina
+  tra i preferiti o nella schermata Home.
+  Se il telefono non si collega:
+    - La prima volta Windows chiede se Python puo' ricevere connessioni:
+      scegli "Consenti" (reti private). Su Mac la domanda e' simile.
+      Se allora hai risposto di no: Pannello di controllo > Windows
+      Defender Firewall > "Consenti app tramite Windows Firewall" e metti
+      la spunta a Python sulle reti private.
+    - Il computer deve essere acceso, non in sospensione, con la finestra
+      nera del programma aperta.
+    - Telefono e computer devono essere sulla stessa rete. Alcune reti
+      "ospiti" tengono separati i dispositivi: usa la rete principale.
+    - Se il router cambia l'indirizzo del computer, quello vecchio non
+      funziona piu': riapri il riquadro sul computer e inquadra di nuovo.
+  Che cosa si fa dal telefono: cercare, ordinare, segnare gli annunci
+  "interessante" o "nascondi", scaricare il foglio per Excel.
+  Che cosa resta solo sul computer: chiave e impostazioni Bright Data,
+  aggiornamenti, siti personalizzati, pagine incollate a mano, la finestra
+  del browser che legge i siti. Dal telefono la chiave non si vede e non
+  si puo' cambiare.
+  Sicurezza:
+    - E' spento finche' non lo attivi, e si spegne con "Disattiva".
+    - Si entra solo con il codice. Dopo 5 codici sbagliati l'accesso si
+      ferma per 5 minuti, poi sempre di piu'.
+    - Risponde solo a dispositivi della rete locale, mai a internet.
+    - Il collegamento sulla rete locale non e' cifrato: attivalo sulla
+      rete di casa o dell'ufficio, NON su un Wi-Fi pubblico (bar, hotel).
+    - "Cambia codice e scollega i telefoni" manda fuori tutti i telefoni
+      gia' entrati: usalo se perdi il telefono o se il codice e' girato.
+  DA FUORI UFFICIO
+  Con il solo Wi-Fi non si puo': fuori dall'ufficio il telefono non vede il
+  computer. Serve un collegamento privato e cifrato tra telefono e computer
+  (una rete privata tra dispositivi, per esempio Tailscale), installato su
+  tutti e due con lo stesso account. NON aprire porte sul router: il
+  programma non e' fatto per stare esposto su internet. Quando quel
+  collegamento e' acceso, nel riquadro compare una seconda riga, "Da fuori
+  ufficio", con un indirizzo che comincia per 100: dal telefono, con il
+  collegamento acceso, si usa quello. Il computer in ufficio deve restare
+  acceso con il programma aperto. Prima di scegliere il servizio guarda le
+  sue condizioni: per le aziende di solito e' a pagamento.
+
 LE FOTO DEGLI ANNUNCI
   In tabella ogni annuncio ha la sua foto piccola. Passandoci sopra con il
   mouse si ingrandisce; con un clic si apre grande, e se il sito da' piu' foto

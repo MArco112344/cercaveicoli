@@ -74,6 +74,29 @@ input,select{font:inherit;padding:8px 9px;border:1px solid var(--line);border-ra
 .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 @media (max-width:640px){.site{grid-template-columns:1fr}.acts{justify-content:flex-start}.filters .wide{grid-column:span 1}}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.remote .pconly{display:none!important}
+.sortsel{display:none}
+.phonebox .code{font-size:26px;font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.phonebox .addr{font-size:18px;font-weight:600;word-break:break-all}
+.phonebox .qr{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;line-height:0}
+.phonebox ol{margin:8px 0;padding-left:20px}.phonebox li{margin:4px 0}
+@media (max-width:700px){
+  .sortsel{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+  .tablewrap{border:0;overflow:visible}
+  .tablewrap table,.tablewrap tbody{display:block;width:100%}
+  .tablewrap thead{display:none}
+  .tablewrap tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;background:var(--surface)}
+  .tablewrap td{display:block;border:0;padding:0;font-size:14px;white-space:normal}
+  .tablewrap td:empty{display:none}
+  .tablewrap td.ph{flex:0 0 104px;align-self:flex-start}
+  .tablewrap td.tt{flex:1 1 55%;min-width:0;font-size:15px}
+  .tablewrap td.num{text-align:left}
+  .tablewrap td.pr{flex:1 1 100%;font-size:19px;font-weight:700;margin-top:4px}
+  .tablewrap td.pr::before{content:'€ '}
+  .tablewrap td[data-u]::after{content:' ' attr(data-u);color:var(--muted)}
+  .tablewrap td.cp{border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--bg)}
+  .mk{padding:7px 12px;font-size:14px}
+}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--bg);cursor:pointer;user-select:none}
@@ -1221,8 +1244,11 @@ if(typeof module!=='undefined') module.exports = CV;
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
   function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
-  var PAGE_V = '3.0';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
-  var DOWN_MSG = 'Il programma non risponde. Se la finestra nera è chiusa, fai doppio clic su Avvia.bat (su Mac: avvia.command): si apre una scheda nuova, usa quella.';
+  var PAGE_V = '3.1';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
+  var REMOTE = !!(LOCAL && LOCAL.phone);  // la pagina e' aperta dal telefono, collegato al programma che gira sul computer
+  if(REMOTE) document.documentElement.classList.add('remote');
+  var DOWN_MSG = REMOTE ? 'Il computer non risponde. Controlla che sia acceso, con il programma aperto, e che il telefono sia sulla sua stessa rete Wi-Fi.'
+    : 'Il programma non risponde. Se la finestra nera è chiusa, fai doppio clic su Avvia.bat (su Mac: avvia.command): si apre una scheda nuova, usa quella.';
   var OLD_MSG = 'Questa scheda sta parlando con una versione vecchia del programma rimasta aperta. Chiudi tutte le finestre nere, poi fai doppio clic su Avvia.bat nella cartella nuova (Cercaveicoli-'+PAGE_V+').';
   function ss(k, v){ try{ if(v===undefined) return sessionStorage.getItem(k); if(v===null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); }catch(e){} return null; }
   // ricarica la pagina (al piu' una volta ogni 15 secondi, per non girare a vuoto)
@@ -1270,7 +1296,7 @@ if(typeof module!=='undefined') module.exports = CV;
     else if(!upd.waiting) showUpd('');
   }
   function checkUpd(body){
-    if(!LOCAL || upd.waiting) return;
+    if(!LOCAL || REMOTE || upd.waiting) return;  // gli aggiornamenti si fanno dal computer
     return api('/api/update', body).then(function(u){
       renderUpd(u);
       clearTimeout(upd.timer);
@@ -1292,7 +1318,7 @@ if(typeof module!=='undefined') module.exports = CV;
   function lost(msg){
     if(upd.waiting) return;  // si sta riavviando per un aggiornamento: non e' un guasto
     showDown(msg);
-    if(seeking) return;
+    if(seeking || REMOTE) return;  // dal telefono non c'e' un altro programma da cercare: si aspetta che il computer torni
     seeking = true;
     var here = +location.port || 80, ports = [], found = false, left;
     for(var p = 8765; p < 8785; p++) if(p !== here) ports.push(p);
@@ -1430,7 +1456,7 @@ if(typeof module!=='undefined') module.exports = CV;
       return '<li>'+esc(s.name)+' ('+esc(s.country)+') <span class="dom">'+esc(s.url)+'</span> <button type="button" class="small ghost" data-del="'+i+'">Togli</button></li>'; }).join('')+'</ul>' : '';
   }
   function saveCustom(){
-    if(LOCAL) api('/api/sites', custom).catch(function(){});
+    if(LOCAL && !REMOTE) api('/api/sites', custom).catch(function(){});
     store('cv_custom', custom);
   }
 
@@ -1458,6 +1484,156 @@ if(typeof module!=='undefined') module.exports = CV;
       countries:NAT.filter(function(k){ return active[k]; }).length < NAT.length ? NAT.filter(function(k){ return active[k]; }) : []};
   }
   function knownSites(){ return allSites().map(function(s){ return {d:s.d, n:s.n, c:(s.c==='B2B' || s.c==='EU') ? '' : s.c}; }); }
+  // ---- codice QR dell'indirizzo per il telefono: versioni 1-6, correzione media (M), dati a byte ----
+  // Scritto qui, senza librerie, perche' il programma non scarica nulla da internet. Restituisce la matrice (true = modulo scuro) o null se il testo e' troppo lungo.
+  var QR = (function(){
+    // per versione: [byte di dati per blocco, numero di blocchi, byte di correzione per blocco]
+    var SPEC = {1:[16,1,10], 2:[28,1,16], 3:[44,1,26], 4:[32,2,18], 5:[43,2,24], 6:[27,4,16]};
+    var EXP = [], LOG = [], x = 1, i;
+    for(i = 0; i < 255; i++){ EXP[i] = x; LOG[x] = i; x <<= 1; if(x & 256) x ^= 0x11d; }
+    for(i = 255; i < 512; i++) EXP[i] = EXP[i-255];
+    function mul(a, b){ return a && b ? EXP[LOG[a] + LOG[b]] : 0; }
+    function rsGen(n){ var g = [1], i, j; for(i = 0; i < n; i++){ var nx = []; for(j = 0; j <= g.length; j++) nx[j] = (j < g.length ? mul(g[j], EXP[i]) : 0) ^ (j > 0 ? g[j-1] : 0); g = nx; } return g.reverse(); }
+    function rsRem(data, n){
+      var g = rsGen(n), r = [], i, j;
+      for(i = 0; i < n; i++) r.push(0);
+      data.forEach(function(d){ var f = d ^ r.shift(); r.push(0); for(j = 0; j < n; j++) r[j] ^= mul(g[j+1], f); });
+      return r;
+    }
+    function utf8(s){ var o = [], e = unescape(encodeURIComponent(s)), i; for(i = 0; i < e.length; i++) o.push(e.charCodeAt(i)); return o; }
+    function bchFormat(d){ var v = d << 10, g = 0x537, i; for(i = 14; i >= 10; i--) if(v >> i & 1) v ^= g << (i - 10); return ((d << 10) | v) ^ 0x5412; }
+    function make(text){
+      var bytes = utf8(text), ver = 0, v, spec, i, j, k;
+      for(v = 1; v <= 6; v++) if(bytes.length <= SPEC[v][0] * SPEC[v][1] - 2){ ver = v; break; }
+      if(!ver) return null;
+      spec = SPEC[ver];
+      var total = spec[0] * spec[1], bits = [];
+      function put(val, n){ for(var b = n - 1; b >= 0; b--) bits.push(val >> b & 1); }
+      put(4, 4); put(bytes.length, 8); bytes.forEach(function(b){ put(b, 8); });
+      put(0, Math.min(4, total * 8 - bits.length));
+      while(bits.length % 8) bits.push(0);
+      var data = [];
+      for(i = 0; i < bits.length; i += 8){ var by = 0; for(j = 0; j < 8; j++) by = by << 1 | bits[i+j]; data.push(by); }
+      for(i = 0; data.length < total; i++) data.push(i % 2 ? 0x11 : 0xec);
+      var blocks = [], ecs = [];
+      for(i = 0; i < spec[1]; i++){ var blk = data.slice(i * spec[0], (i + 1) * spec[0]); blocks.push(blk); ecs.push(rsRem(blk, spec[2])); }
+      var stream = [];
+      for(j = 0; j < spec[0]; j++) for(i = 0; i < spec[1]; i++) stream.push(blocks[i][j]);
+      for(j = 0; j < spec[2]; j++) for(i = 0; i < spec[1]; i++) stream.push(ecs[i][j]);
+      var n = 17 + 4 * ver, m = [], fn = [];
+      for(i = 0; i < n; i++){ m.push([]); fn.push([]); for(j = 0; j < n; j++){ m[i].push(false); fn[i].push(false); } }
+      function set(r, c, dark){ if(r >= 0 && r < n && c >= 0 && c < n){ m[r][c] = !!dark; fn[r][c] = true; } }
+      function finder(r0, c0){ for(var r = -1; r <= 7; r++) for(var c = -1; c <= 7; c++){ var inside = r >= 0 && r <= 6 && c >= 0 && c <= 6; set(r0 + r, c0 + c, inside && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4))); } }
+      finder(0, 0); finder(0, n - 7); finder(n - 7, 0);
+      for(i = 8; i < n - 8; i++){ set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+      if(ver >= 2){ var a = n - 7; for(i = -2; i <= 2; i++) for(j = -2; j <= 2; j++) set(a + i, a + j, Math.max(Math.abs(i), Math.abs(j)) !== 1); }
+      for(i = 0; i < 9; i++){ if(!fn[8][i]) set(8, i, false); if(!fn[i][8]) set(i, 8, false); }   // posto delle informazioni di formato
+      for(i = 0; i < 8; i++){ set(8, n - 1 - i, false); set(n - 1 - i, 8, false); }
+      set(n - 8, 8, true);  // modulo sempre scuro
+      // i dati, a zig-zag dal basso a destra, saltando la colonna 6
+      var bit = 0, up = true, col, row, c2;
+      for(col = n - 1; col > 0; col -= 2){
+        if(col === 6) col--;
+        for(k = 0; k < n; k++){
+          row = up ? n - 1 - k : k;
+          for(c2 = 0; c2 < 2; c2++){
+            var cc = col - c2;
+            if(fn[row][cc]) continue;
+            m[row][cc] = bit < stream.length * 8 ? !!(stream[bit >> 3] >> (7 - (bit & 7)) & 1) : false;
+            bit++;
+          }
+        }
+        up = !up;
+      }
+      var MASK = [function(r, c){ return (r + c) % 2 === 0; }, function(r){ return r % 2 === 0; }, function(r, c){ return c % 3 === 0; }, function(r, c){ return (r + c) % 3 === 0; },
+        function(r, c){ return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0; }, function(r, c){ return r * c % 2 + r * c % 3 === 0; },
+        function(r, c){ return (r * c % 2 + r * c % 3) % 2 === 0; }, function(r, c){ return ((r + c) % 2 + r * c % 3) % 2 === 0; }];
+      function build(mask){
+        var g = m.map(function(rw, r){ return rw.map(function(d, c){ return fn[r][c] ? d : d !== MASK[mask](r, c); }); });
+        var f = bchFormat(mask), b = function(i){ return !!(f >> i & 1); }, i;   // livello M = 00, quindi i 5 bit sono solo la maschera
+        for(i = 0; i <= 5; i++) g[8][i] = b(14 - i);
+        g[8][7] = b(8); g[8][8] = b(7); g[7][8] = b(6);
+        for(i = 0; i <= 5; i++) g[5 - i][8] = b(5 - i);
+        for(i = 0; i <= 6; i++) g[n - 1 - i][8] = b(14 - i);
+        for(i = 0; i <= 7; i++) g[8][n - 8 + i] = b(7 - i);
+        return g;
+      }
+      function penalty(g){
+        var p = 0, r, c, k, run, dark = 0;
+        for(r = 0; r < n; r++){
+          for(var pass = 0; pass < 2; pass++){
+            run = 1;
+            for(c = 1; c < n; c++){
+              var cur = pass ? g[c][r] : g[r][c], prev = pass ? g[c-1][r] : g[r][c-1];
+              if(cur === prev){ run++; if(run === 5) p += 3; else if(run > 5) p++; } else run = 1;
+            }
+            for(c = 0; c + 10 < n; c++){
+              var s = ''; for(k = 0; k < 11; k++) s += (pass ? g[c+k][r] : g[r][c+k]) ? '1' : '0';
+              if(s === '10111010000' || s === '00001011101') p += 40;
+            }
+          }
+          for(c = 0; c < n; c++) if(g[r][c]) dark++;
+        }
+        for(r = 0; r < n - 1; r++) for(c = 0; c < n - 1; c++) if(g[r][c] === g[r][c+1] && g[r][c] === g[r+1][c] && g[r][c] === g[r+1][c+1]) p += 3;
+        return p + Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5) * 10;
+      }
+      var best = null, bestP = Infinity;
+      for(k = 0; k < 8; k++){ var g = build(k), pp = penalty(g); if(pp < bestP){ bestP = pp; best = g; } }
+      return best;
+    }
+    function svg(text, px){
+      var g = make(text);
+      if(!g) return '';
+      var n = g.length, q = 4, d = '', r, c;
+      for(r = 0; r < n; r++) for(c = 0; c < n; c++) if(g[r][c]) d += 'M' + (c + q) + ' ' + (r + q) + 'h1v1h-1z';
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 2 * q) + ' ' + (n + 2 * q) + '" width="' + px + '" height="' + px + '" shape-rendering="crispEdges" role="img" aria-label="Codice QR con l\'indirizzo da aprire sul telefono">'
+        + '<rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    }
+    return {make:make, svg:svg};
+  })();
+
+  // ---- uso dal telefono: il riquadro sul computer ----
+  function loadPhone(){ api('/api/phone').then(renderPhone).catch(function(){}); }
+  // le ricerche dal telefono seguono la spunta "Usa Bright Data" di questo computer: il programma la viene a sapere da qui
+  var bdTold = null;
+  function tellBD(){
+    if(REMOTE || !$('useBD')) return;
+    var v = !!$('useBD').checked;
+    if(v === bdTold) return;
+    bdTold = v;
+    api('/api/phone', {bd:v}).then(renderPhone).catch(function(){ bdTold = null; });
+  }
+  function renderPhone(p){
+    var o = $('phoneOut');
+    if(!o || !p) return;
+    var sm = $('phoneBox') && $('phoneBox').querySelector('summary');
+    if(sm) sm.textContent = 'Usare il programma dal telefono'+(p.on ? ' · attivo' : '');
+    if(!p.on){
+      o.innerHTML = '<p>Con questo computer acceso e il programma aperto, puoi fare le ricerche anche dal telefono: stessa ricerca, stessa tabella, adattate allo schermo piccolo. Il telefono deve essere collegato allo <strong>stesso Wi-Fi</strong> del computer.</p>'
+        + (p.error ? '<p class="msg warn">'+esc(p.error)+'</p>' : '')
+        + '<div class="row"><button type="button" data-ph="on">Attiva l\'uso dal telefono</button></div>'
+        + '<p class="hint" style="margin-top:8px">È spento finché non lo attivi tu. Dal telefono si cerca e si guardano gli annunci; chiave Bright Data, impostazioni e aggiornamenti restano solo sul computer.</p>';
+      return;
+    }
+    // gli indirizzi 100.64-100.127 sono quelli di un collegamento privato tra dispositivi: valgono anche da fuori
+    var far = (p.ips || []).filter(function(x){ return /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(x); }), near = (p.ips || []).filter(function(x){ return far.indexOf(x) < 0; });
+    var ip = near[0] || far[0], url = ip ? 'http://'+ip+':'+p.port+'/' : '', pin = String(p.pin || ''), nice = pin.slice(0, 3)+' '+pin.slice(3);
+    var code = url ? QR.svg(url+'#'+pin, 190) : '';
+    o.innerHTML = (url
+      ? '<div class="row" style="align-items:flex-start;gap:18px">'+(code ? '<div class="qr" id="phoneQR">'+code+'</div>' : '')
+        + '<div style="flex:1 1 260px"><ol><li>Collega il telefono allo <strong>stesso Wi-Fi</strong> di questo computer.</li>'
+        + '<li>Inquadra il codice qui accanto con la fotocamera del telefono e apri il link.</li>'
+        + '<li>Oppure apri il browser del telefono, scrivi <span class="addr" id="phoneAddr">'+esc(ip+':'+p.port)+'</span> e poi il codice <span class="code" id="phonePin">'+esc(nice)+'</span></li></ol>'
+        + (near.length > 1 ? '<p class="hint">Se non si apre, prova con: '+near.slice(1).map(function(x){ return esc(x+':'+p.port); }).join(' oppure ')+'</p>' : '')
+        + (far.length && near.length ? '<p id="phoneFar"><strong>Da fuori ufficio</strong> (con il collegamento sicuro acceso anche sul telefono): scrivi <span class="addr">'+esc(far[0]+':'+p.port)+'</span> e lo stesso codice.</p>' : '')+'</div></div>'
+      : '<p class="msg warn">Non trovo l\'indirizzo di questo computer sulla rete: controlla che sia collegato al Wi-Fi o al cavo di rete, poi chiudi e riapri questo riquadro. Codice: <span class="code" id="phonePin">'+esc(nice)+'</span></p>')
+      + (p.locked ? '<p class="msg warn">Troppi codici sbagliati dal telefono: l\'accesso è sospeso per '+Math.ceil(p.locked / 60)+' minuti. Con «Cambia codice» riparte subito.</p>' : '')
+      + '<p class="hint" style="margin:8px 0">Telefoni collegati: <strong id="phoneN">'+(p.devices || 0)+'</strong>. Un telefono che ha già scritto il codice resta collegato per 30 giorni.</p>'
+      + (hasKey() ? '<p class="hint" id="phoneBD" style="margin:8px 0">Bright Data nelle ricerche dal telefono: <strong>'+(p.bd ? 'sì' : 'no')+'</strong>. Segue la spunta «Usa Bright Data» di questo computer.</p>' : '')
+      + '<div class="row"><button type="button" class="small ghost" data-ph="off">Disattiva</button><button type="button" class="small ghost" data-ph="pin">Cambia codice e scollega i telefoni</button></div>'
+      + '<p class="hint" style="margin-top:10px"><strong>Se il telefono non si collega:</strong> la prima volta Windows chiede se Python può ricevere connessioni: scegli «Consenti» (reti private). Su Mac la domanda è simile: «Consenti». Il computer deve restare acceso, con la finestra nera del programma aperta.</p>'
+      + '<p class="hint" style="margin-top:6px">Funziona solo quando telefono e computer sono sulla stessa rete. Attivalo sulla rete di casa o dell\'ufficio, non su un Wi-Fi pubblico. '+(far.length ? '' : 'Per usarlo da fuori (casa, viaggio) serve un collegamento sicuro tra telefono e computer: è spiegato nel file LEGGIMI.')+'</p>';
+  }
   function hasKey(){ var s = LOCAL.status || {}; return !!(s.hasKey && s.zone); }
   function detailsOpt(){ return $('scanDetails') ? +$('scanDetails').value : 10; }
   function useBDOpt(){ return hasKey() && !!$('useBD') && $('useBD').checked; }
@@ -1501,9 +1677,24 @@ if(typeof module!=='undefined') module.exports = CV;
       + '<label>Zona SERP (facoltativa)<input id="s_serp" type="text" autocomplete="off" placeholder="per cercare altri siti con Google"></label>'
       + '<div class="row"><button type="submit">Salva e verifica</button></div></form><div id="setMsg" style="margin-top:10px"></div>'
       + '<label class="chk" id="discWrap" style="margin-top:8px"><input type="checkbox" id="disc" style="margin:0 6px 0 0">Cerca anche altri siti tramite Google (usa la zona SERP)</label>'
-      + '</details></details>';
+      + '</details></details>'
+      + '<details id="phoneBox" class="phonebox"><summary>Usare il programma dal telefono</summary><div id="phoneOut"><p class="hint">Un momento…</p></div></details>';
     $('useBrowser').checked = store('cv_browser') !== false;
     $('useBrowser').addEventListener('change', function(){ store('cv_browser', $('useBrowser').checked); showBrowserHelp(); });
+    ['pasteBox', 'setBox', 'phoneBox'].forEach(function(id){ if($(id)) $(id).classList.add('pconly'); });
+    [['showReader', 'label'], ['autoUpd', '.row']].forEach(function(x){ var e = $(x[0]); e = e && e.closest ? e.closest(x[1]) : null; if(e) e.classList.add('pconly'); });
+    if(!REMOTE && $('phoneBox')){
+      $('phoneBox').addEventListener('toggle', function(){ if($('phoneBox').open) loadPhone(); });
+      loadPhone();
+      $('phoneOut').addEventListener('click', function(e){
+        var b = e.target.closest ? e.target.closest('button[data-ph]') : null;
+        if(!b) return;
+        var a = b.getAttribute('data-ph');
+        if((a === 'pin' || a === 'forget') && !b.getAttribute('data-sure')){ b.setAttribute('data-sure', '1'); b.textContent = 'Sicuro? Clicca di nuovo'; return; }
+        b.disabled = true;
+        api('/api/phone', a === 'on' ? {on:true} : a === 'off' ? {on:false} : a === 'pin' ? {newPin:true} : {forget:true}).then(renderPhone, function(err){ $('phoneOut').innerHTML = '<p class="msg warn">'+esc(err.message)+'</p>'; });
+      });
+    }
     if($('scanDetails')){
       var savedDet = store('cv_details');
       if(savedDet !== null && savedDet !== undefined && $('scanDetails').querySelector('option[value="'+(+savedDet)+'"]')) $('scanDetails').value = String(+savedDet);
@@ -1581,8 +1772,9 @@ if(typeof module!=='undefined') module.exports = CV;
     $('useBD').disabled = !hasKey();
     $('useBD').checked = hasKey() && store('cv_usebd') !== false;
     // in alto a destra si vede a colpo d'occhio se Bright Data e' in uso
-    $('mode').textContent = 'Programma, versione '+(LOCAL.version||'precedente')+($('useBD').checked ? ' · Bright Data attivo' : '');
+    $('mode').textContent = (REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'))+($('useBD').checked ? ' · Bright Data attivo' : '');
     $('discWrap').style.display = (hasKey() && s.serpZone) ? '' : 'none';
+    tellBD();
   }
   function busy(on){ $('go').disabled = !!on; if($('goFilters')) $('goFilters').disabled = !!on; $('go').textContent = on ? 'Cerco…' : 'Cerca'; }
   function startScan(){
@@ -1713,8 +1905,10 @@ if(typeof module!=='undefined') module.exports = CV;
         + (mixNew ? '<label class="chk" style="padding-left:12px"><input type="checkbox" id="onlyNew" style="margin:0 6px 0 0"'+(scan.onlyNew?' checked':'')+'>Solo i '+newN+' nuovi</label>' : '')
         + (favN ? '<label class="chk" style="padding-left:12px"><input type="checkbox" id="onlyFav" style="margin:0 6px 0 0"'+(scan.onlyFav?' checked':'')+'>Solo '+(favN===1?'l\'interessante':'i '+favN+' interessanti')+'</label>' : '')
         + (hidN ? '<label class="chk" style="padding-left:12px"><input type="checkbox" id="showHid" style="margin:0 6px 0 0"'+(scan.showHid?' checked':'')+'>Mostra '+(hidN===1?'l\'annuncio nascosto':'i '+hidN+' nascosti')+'</label>' : '')
+        + (rows.length > 1 ? '<label class="sortsel">Ordina per <select id="sortSel">'+[['price', 1, 'prezzo, dal più basso'], ['price', -1, 'prezzo, dal più alto'], ['km', 1, 'km, dai più bassi'], ['year', -1, 'anno, dal più recente'], ['site', 1, 'sito']].map(function(x){
+            return '<option value="'+x[0]+':'+x[1]+'"'+(scan.sort.k===x[0] && scan.sort.dir===x[1] ? ' selected' : '')+'>'+x[2]+'</option>'; }).join('')+'</select></label>' : '')
         + (all.length ? '<a class="btn small ghost" href="/api/export?job='+esc(scan.job)+'&t='+esc(LOCAL.token)+'">Scarica per Excel (CSV)</a>' : '')
-        + (d.done ? '<a class="btn small ghost" href="/api/diag?job='+esc(scan.job)+'&t='+esc(LOCAL.token)+'" title="Le pagine lette in questa ricerca: da inviare se un sito viene letto male">Scarica diagnostica</a>' : '')+'</div>';
+        + (d.done && !REMOTE ? '<a class="btn small ghost" href="/api/diag?job='+esc(scan.job)+'&t='+esc(LOCAL.token)+'" title="Le pagine lette in questa ricerca: da inviare se un sito viene letto male">Scarica diagnostica</a>' : '')+'</div>';
       if(unk && !scan.showUnk){
         // gli annunci tra privati (Kleinanzeigen, Leboncoin...) spesso non dichiarano cambio o alimentazione nella scheda: senza questo avviso sembrerebbe che quei siti non diano nulla
         var what = {}, where = {};
@@ -1747,9 +1941,9 @@ if(typeof module!=='undefined') module.exports = CV;
           var choice = hid ? '<button type="button" class="mk" data-a="unhide" data-i="'+ri+'" title="Torna a mostrarlo nelle ricerche">Ripristina</button>'
             : '<button type="button" class="mk'+(fav?' on':'')+'" data-a="'+(fav?'unfav':'fav')+'" data-i="'+ri+'" title="'+(fav ? 'Segnato come interessante: clicca per togliere il segno' : 'Lo salva tra gli interessanti: lo ritrovi anche nelle prossime ricerche')+'">'+(fav?'★':'☆')+' Interessante</button>'
             + '<button type="button" class="mk" data-a="hide" data-i="'+ri+'" title="Non mostrarlo più: sparisce da questa ricerca e non torna nelle prossime">✕ Nascondi</button>';
-          return '<tr'+(hid?' class="hid"':'')+'>'+(photos ? photoCell(r, ri) : '')+'<td><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||'Annuncio')+'</a>'+(mixNew && r['new'] && !hid ? ' <span class="newb">nuovo</span>' : '')+(hid ? ' <span class="newb off">nascosto</span>' : '')+(sub.length ? '<div class="sub">'+sub.join(' · ')+'</div>' : '')+'<div class="mkr">'+choice+'</div></td>'
-            + '<td class="num">'+fmt(r.price)+'</td><td class="num">'+fmt(r.km)+'</td><td class="num">'+(r.year||'')+'</td>'+(hasPw ? '<td class="num">'+(r.power||'')+'</td>' : '')
-            + '<td'+(r.gsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.gsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(GEAR_TXT[r.gear]||'')+'</td><td'+(r.fsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.fsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(FUEL_TXT[r.fuel]||'')+'</td><td>'+esc(r.country||'')+'</td><td>'+esc(r.site)+'</td></tr>';
+          return '<tr'+(hid?' class="hid"':'')+'>'+(photos ? photoCell(r, ri) : '')+'<td class="tt"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||'Annuncio')+'</a>'+(mixNew && r['new'] && !hid ? ' <span class="newb">nuovo</span>' : '')+(hid ? ' <span class="newb off">nascosto</span>' : '')+(sub.length ? '<div class="sub">'+sub.join(' · ')+'</div>' : '')+'<div class="mkr">'+choice+'</div></td>'
+            + '<td class="num pr">'+fmt(r.price)+'</td><td class="num cp" data-u="km">'+fmt(r.km)+'</td><td class="num cp">'+(r.year||'')+'</td>'+(hasPw ? '<td class="num cp" data-u="CV">'+(r.power||'')+'</td>' : '')
+            + '<td class="cp"'+(r.gsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.gsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(GEAR_TXT[r.gear]||'')+'</td><td class="cp"'+(r.fsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.fsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(FUEL_TXT[r.fuel]||'')+'</td><td class="cp">'+esc(r.country||'')+'</td><td class="cp">'+esc(r.site)+'</td></tr>';
         }).join('')
         + '</tbody></table></div>';
     } else if(d.done){
@@ -1847,7 +2041,8 @@ if(typeof module!=='undefined') module.exports = CV;
   $('p_model').addEventListener('change', function(){ pickChanged('model'); });
   custom = store('cv_custom') || [];
   if(LOCAL){
-    $('mode').textContent = 'Programma, versione '+(LOCAL.version||'precedente'); $('mode').classList.add('on');
+    $('mode').textContent = REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'); $('mode').classList.add('on');
+    if(REMOTE){ var cb = $('customBox'); if(cb){ (cb.closest ? cb.closest('section') || cb : cb).classList.add('pconly'); } }
     api('/api/sites').then(function(j){ if(j && j.length){ custom = j; renderCustom(); renderLinks(); } }).catch(function(){});
   } else { $('go').textContent = 'Prepara i link'; if($('goFilters')) $('goFilters').hidden = true; }
   $('q').placeholder = 'Es. '+EXAMPLE;
@@ -1875,6 +2070,7 @@ if(typeof module!=='undefined') module.exports = CV;
     }
     try{ $('q').focus(); }catch(e){}
   }
+  document.addEventListener('change', function(e){ if(e.target && e.target.id === 'sortSel' && scan.data){ var v = e.target.value.split(':'); scan.sort = {k:v[0], dir:+v[1]}; renderScan(); } });
   document.addEventListener('click', function(e){ var th = e.target.closest && e.target.closest('th[data-s]'); if(th && scan.data){ var k = th.getAttribute('data-s'); scan.sort = {k:k, dir:scan.sort.k===k ? -scan.sort.dir : 1}; renderScan(); } });
 })();
 </script>

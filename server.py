@@ -15,6 +15,7 @@ import hashlib
 import http.client
 import http.cookiejar
 import io
+import ipaddress
 import json
 import os
 import queue
@@ -68,9 +69,9 @@ BOOT = secrets.token_hex(6)  # cambia a ogni avvio: la pagina se ne accorge e si
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_PAGES_PER_SCAN = 60
-VERSION = '3.0'
+VERSION = '3.1'
 # Lettura diretta: il programma si presenta con il proprio nome, senza fingersi un browser
-UA = "CercaveicoliImport/3.0 (ricerca auto avviata dall'utente; poche pagine per sito)"
+UA = "CercaveicoliImport/3.1 (ricerca auto avviata dall'utente; poche pagine per sito)"
 ROBOT_NAME = 'cercaveicoliimport'
 DIRECT_GAP = float(os.environ.get('CV_DIRECT_GAP') or 1.2)  # secondi tra due letture dello stesso sito
 TEST_ORIGIN = os.environ.get('CV_TEST_ORIGIN', '').rstrip('/')  # solo per le prove
@@ -4738,6 +4739,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(409, {'error': STALE})
         if u.path == '/api/update':
             return self._send(200, update_status())
+        if u.path == '/api/phone':
+            return self._send(200, phone_status())
         if u.path == '/api/status':
             return self._send(200, public_status())
         if u.path == '/api/sites':
@@ -4812,6 +4815,8 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=apply_update, daemon=True).start()
                 time.sleep(0.3)
             return self._send(200, update_status())
+        if u.path == '/api/phone':
+            return self._send(200, phone_set(data))
         if u.path == '/api/sites':
             if not isinstance(data, list):
                 return self._send(400, {'error': 'Elenco non valido.'})
@@ -4825,6 +4830,11 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, {'error': str(e)})
         if u.path == '/api/scan':
+            if getattr(self, 'remote', False):
+                # dal telefono non si puo' far comparire la finestra di lettura sullo schermo del computer...
+                data = dict(data if isinstance(data, dict) else {}, showReader=False)
+                if not phone_bd():  # ...ne' spendere con Bright Data, se sul computer e' stato spento
+                    data.update(mode='direct', bdFallback=False, discover=[])
             try:
                 return self._send(200, {'job': start_job(data or {})})
             except ValueError as e:
@@ -4842,6 +4852,310 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, {'error': str(e)})
         return self._send(404, {'error': 'Non trovato.'})
+
+
+# --------------------------------------------------------------------------
+# Uso dal telefono
+# --------------------------------------------------------------------------
+# Il programma gira sul computer; il telefono, sulla stessa rete di casa o dell'ufficio, ne apre la pagina e fa le
+# ricerche da li'. Di norma e' spento: lo accende l'utente dal computer. Quando e' acceso, un secondo ascolto (su un'altra
+# porta) risponde alle richieste che arrivano dalla rete locale, e solo a queste condizioni:
+#   - chi chiede ha un indirizzo privato (rete locale), e chiama il computer con il suo indirizzo numerico;
+#   - ha scritto il codice di 6 cifre mostrato sul computer (5 errori di fila = attesa, che raddoppia ogni volta);
+#   - chiede una delle poche cose che servono a cercare: tutto il resto (chiave Bright Data, impostazioni,
+#     aggiornamenti, diagnostica, pagine incollate) da telefono non esiste.
+PHONE = {'httpd': None, 'port': 0, 'fails': 0, 'lock': 0.0, 'error': '', 'sess': None}
+PHONE_LOCK = threading.RLock()
+PHONE_PORT = int(os.environ.get('CV_PHONE_PORT') or 8790)
+PHONE_DAYS = 30
+PHONE_MAX = 20
+PHONE_NO = 'Dal telefono questa funzione non c\'e\': si usa dal computer.'
+PHONE_HEADERS = {'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff'}
+PHONE_NETS = [ipaddress.ip_network(n) for n in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '127.0.0.0/8')]
+PHONE_LOGIN = """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cercaveicoli Import</title>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#eef0ec;color:#17211d;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
+main{width:min(92vw,420px);padding:28px 24px;background:#fff;border:1px solid #d3d9d2;border-radius:12px}h1{font-size:26px;margin:0 0 10px}p{font-size:16px;line-height:1.5;margin:0 0 14px}
+input{width:100%;box-sizing:border-box;font:inherit;font-size:28px;letter-spacing:.2em;text-align:center;padding:12px;border:2px solid #0f5c45;border-radius:10px;margin:0 0 12px}
+button{width:100%;font:inherit;font-size:18px;font-weight:600;padding:14px;border:0;border-radius:10px;background:#0f5c45;color:#fff}#m{color:#9a2c1c;min-height:1.5em;margin:12px 0 0}
+@media (prefers-color-scheme:dark){body{background:#12171a;color:#e8ece9}main{background:#1b2226;border-color:#2e383d}input{background:#12171a;color:#e8ece9}#m{color:#ff9d8a}}</style></head>
+<body><main><h1>Cercaveicoli Import</h1><p>Scrivi il codice di 6 cifre che vedi nel programma sul computer, nel riquadro «Usare il programma dal telefono».</p>
+<form id="f"><input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Codice di 6 cifre"><button type="submit">Entra</button></form><p id="m" role="alert"></p></main>
+<script>
+(function(){
+  var f = document.getElementById('f'), pin = document.getElementById('pin'), m = document.getElementById('m'), busy = false;
+  function go(code){
+    if(busy) return;
+    busy = true; m.textContent = '';
+    fetch('/api/phone/login', {method:'POST', headers:{'Content-Type':'application/json', 'X-CV-Phone':'1'}, body:JSON.stringify({pin:code}), credentials:'same-origin'})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(x){
+        busy = false;
+        if(x.ok){ try{ history.replaceState(null, '', '/'); }catch(e){} location.reload(); }
+        else { m.textContent = x.j.error || 'Codice non valido.'; pin.value = ''; pin.focus(); }
+      })
+      .catch(function(){ busy = false; m.textContent = 'Il computer non risponde: controlla che il programma sia aperto e che il telefono sia sulla stessa rete.'; });
+  }
+  f.addEventListener('submit', function(e){ e.preventDefault(); var c = pin.value.replace(/\\D/g, ''); if(c.length === 6) go(c); else m.textContent = 'Il codice ha 6 cifre.'; });
+  function fromLink(){ var h = (location.hash || '').replace(/\\D/g, ''); if(h.length === 6){ pin.value = h; go(h); } }
+  window.addEventListener('hashchange', fromLink);  // il link del QR aperto quando questa pagina e' gia' davanti
+  fromLink();
+})();
+</script></body></html>"""
+
+
+def private_ip(text):
+    """Indirizzo numerico di una rete locale (casa, ufficio, collegamento privato tra dispositivi) o di questo computer."""
+    try:
+        ip = ipaddress.ip_address(str(text or '').strip())
+    except ValueError:
+        return False
+    return ip.version == 4 and any(ip in n for n in PHONE_NETS)
+
+
+def lan_ips():
+    """Gli indirizzi di questo computer sulla rete locale; per primo quello da cui esce verso internet."""
+    if os.environ.get('CV_TEST_LAN_IP'):  # solo per le prove
+        return os.environ['CV_TEST_LAN_IP'].split(',')
+    out = []
+    # non parte nessun pacchetto: serve solo a sapere da quale indirizzo si uscirebbe. Il secondo e' l'indirizzo di servizio
+    # delle reti private tra dispositivi (100.64.0.0/10): se sul computer ce n'e' una attiva, salta fuori il suo indirizzo
+    for probe in ('192.0.2.1', '100.100.100.100'):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                s.connect((probe, 9))
+                out.append(s.getsockname()[0])
+            finally:
+                s.close()
+        except OSError:
+            pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            out.append(info[4][0])
+    except OSError:
+        pass
+    seen = []
+    for ip in out:
+        if private_ip(ip) and not ip.startswith('127.') and ip not in seen:
+            seen.append(ip)
+    return seen
+
+
+def _phone_cfg():
+    p = load_json(CONFIG_PATH, {}).get('phone')
+    return p if isinstance(p, dict) else {}
+
+
+def _phone_save(**changes):
+    cfg = load_json(CONFIG_PATH, {})
+    p = cfg.get('phone') if isinstance(cfg.get('phone'), dict) else {}
+    p.update(changes)
+    cfg['phone'] = p
+    save_json(CONFIG_PATH, cfg)
+    return p
+
+
+def _phone_sessions():
+    with PHONE_LOCK:
+        if PHONE['sess'] is None:
+            s = _phone_cfg().get('sess')
+            PHONE['sess'] = dict((k, v) for k, v in s.items() if isinstance(v, (int, float)) and v > time.time()) if isinstance(s, dict) else {}
+        return PHONE['sess']
+
+
+def _sid_hash(sid):
+    return hashlib.sha256(('cvp:' + str(sid)).encode('utf-8')).hexdigest()[:40]
+
+
+def phone_token(sid):
+    """Il gettone che la pagina del telefono manda a ogni richiesta: diverso per ogni telefono, e inutile senza il suo accesso."""
+    return hashlib.sha256((TOKEN + ':' + str(sid)).encode('utf-8')).hexdigest()[:32]
+
+
+def phone_session_ok(sid):
+    if not sid or not PHONE['httpd']:
+        return False
+    exp = _phone_sessions().get(_sid_hash(sid))
+    return bool(exp and exp > time.time())
+
+
+def phone_login(pin):
+    """Controlla il codice. Restituisce l'accesso per quel telefono, oppure solleva ValueError con la frase da mostrare."""
+    with PHONE_LOCK:
+        wait = PHONE['lock'] - time.time()
+        if wait > 0:
+            raise ValueError('Troppi codici sbagliati. Riprova tra %d minuti.' % max(1, int(wait / 60 + 0.99)))
+        good = str(_phone_cfg().get('pin') or '')
+        pin = re.sub(r'\D', '', str(pin or ''))
+        if not good or len(pin) != 6 or not secrets.compare_digest(pin, good):
+            PHONE['fails'] += 1
+            if PHONE['fails'] % 5 == 0:
+                PHONE['lock'] = time.time() + min(3600, 300 * 2 ** (PHONE['fails'] // 5 - 1))
+                raise ValueError('Troppi codici sbagliati. Riprova tra %d minuti.' % int(min(3600, 300 * 2 ** (PHONE['fails'] // 5 - 1)) / 60))
+            raise ValueError('Codice non valido.')
+        PHONE['fails'], PHONE['lock'] = 0, 0.0
+        sid = secrets.token_urlsafe(24)
+        sess = _phone_sessions()
+        sess[_sid_hash(sid)] = int(time.time()) + PHONE_DAYS * 86400
+        for k in sorted(sess, key=sess.get)[:-PHONE_MAX]:  # restano i telefoni entrati piu' di recente
+            del sess[k]
+        _phone_save(sess=sess)
+        return sid
+
+
+def phone_bd():
+    """Le ricerche dal telefono usano Bright Data solo se sul computer la spunta "Usa Bright Data" e' accesa (e' un servizio a pagamento)."""
+    return bool(_phone_cfg().get('bd'))
+
+
+def phone_start():
+    with PHONE_LOCK:
+        if PHONE['httpd']:
+            return True
+        PHONE['error'] = ''
+        # la porta di sempre viene riprovata per qualche secondo: dopo un riavvio (aggiornamento) la copia di prima puo' metterci
+        # un attimo a lasciarla, e se si cambiasse porta l'indirizzo salvato sul telefono non varrebbe piu'
+        ports = [PHONE_PORT] * 6 + list(range(PHONE_PORT + 1, PHONE_PORT + 10))
+        for i, p in enumerate(ports):
+            try:
+                httpd = Server(('0.0.0.0', p), PhoneHandler)
+            except OSError as e:
+                PHONE['error'] = 'Non riesco ad aprire il collegamento per il telefono (%s).' % e
+                if i < 5:
+                    time.sleep(0.5)
+                continue
+            PHONE['httpd'], PHONE['port'], PHONE['error'] = httpd, p, ''
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            return True
+        return False
+
+
+def phone_stop():
+    with PHONE_LOCK:
+        httpd, PHONE['httpd'], PHONE['port'] = PHONE['httpd'], None, 0
+    if httpd:
+        try:
+            httpd.shutdown()
+            httpd.server_close()
+        except Exception:
+            pass
+
+
+def phone_status():
+    cfg = _phone_cfg()
+    with PHONE_LOCK:
+        on = bool(PHONE['httpd'])
+        return {'on': on, 'port': PHONE['port'], 'ips': lan_ips() if on else [], 'pin': str(cfg.get('pin') or '') if on else '',
+                'devices': len([1 for v in _phone_sessions().values() if v > time.time()]), 'locked': max(0, int(PHONE['lock'] - time.time())), 'error': PHONE['error'],
+                'bd': bool(cfg.get('bd'))}
+
+
+def phone_set(data):
+    """Dal computer: accende o spegne l'uso dal telefono, cambia il codice, scollega i telefoni."""
+    data = data if isinstance(data, dict) else {}
+    with PHONE_LOCK:
+        if 'bd' in data:
+            if bool(data['bd']) != bool(_phone_cfg().get('bd')):
+                _phone_save(bd=bool(data['bd']))
+        if data.get('newPin') or data.get('forget'):
+            PHONE['sess'] = {}
+            PHONE['fails'], PHONE['lock'] = 0, 0.0
+            _phone_save(sess={}, **({'pin': '%06d' % secrets.randbelow(1000000)} if data.get('newPin') else {}))
+        if 'on' in data:
+            if data['on']:
+                if not re.fullmatch(r'\d{6}', str(_phone_cfg().get('pin') or '')):
+                    _phone_save(pin='%06d' % secrets.randbelow(1000000))
+                _phone_save(on=bool(phone_start()))
+            else:
+                _phone_save(on=False)
+    if 'on' in data and not data['on']:
+        phone_stop()
+    return phone_status()
+
+
+def phone_public_status():
+    """Lo stato che vede il telefono: niente che riguardi la chiave Bright Data, nemmeno le ultime cifre o i nomi delle zone."""
+    cfg = get_config()
+    bd = phone_bd()
+    return {'ok': True, 'version': VERSION, 'boot': BOOT, 'hasKey': bool(cfg['apiKey']) and bd, 'keyTail': '', 'zone': 'si' if cfg['zone'] and bd else '', 'serpZone': '',
+            'reader': reader_status(), 'phone': True}
+
+
+class PhoneHandler(Handler):
+    """Richieste dal telefono. Tutto e' vietato, tranne quello che serve a cercare."""
+    remote = True
+    GET_OK = ('/api/status', '/api/marks', '/api/export', '/api/sites')
+    POST_OK = ('/api/marks', '/api/scan')
+
+    def _client_ok(self):
+        return private_ip(self.client_address[0])
+
+    def _host_ok(self):
+        # l'indirizzo scritto dal telefono deve essere quello numerico di questo computer sulla rete locale: un nome di sito
+        # che un malintenzionato facesse puntare qui non passa
+        host = (self.headers.get('Host') or '').rsplit(':', 1)[0]
+        return private_ip(host) and self._client_ok()
+
+    def _sid(self):
+        for part in (self.headers.get('Cookie') or '').split(';'):
+            k, _, v = part.strip().partition('=')
+            if k == 'cvp' and phone_session_ok(v):
+                return v
+        return ''
+
+    def _auth(self, query=None):
+        sid = self._sid()
+        tok = self.headers.get('X-CV-Token') or ((query or {}).get('t') or [''])[0]
+        return bool(sid) and self._host_ok() and secrets.compare_digest(tok, phone_token(sid))
+
+    def _get(self):
+        u = urlparse(self.path)
+        if not self._host_ok():
+            return self._send(403, {'error': 'Accesso consentito solo dalla rete di casa o dell\'ufficio.'})
+        sid = self._sid()
+        if u.path in ('/', '/index.html'):
+            if not sid:
+                return self._send(200, PHONE_LOGIN.encode('utf-8'), 'text/html; charset=utf-8', PHONE_HEADERS)
+            with open(INDEX_PATH, 'r', encoding='utf-8') as f:
+                page = f.read()
+            page = page.replace('<!--CV_LOCAL-->', '<script>window.CV_LOCAL=%s;</script>' % json.dumps({'token': phone_token(sid), 'boot': BOOT, 'version': VERSION, 'phone': True}))
+            return self._send(200, page.encode('utf-8'), 'text/html; charset=utf-8', PHONE_HEADERS)
+        if u.path == '/favicon.ico':
+            return self._send(204, b'', 'image/x-icon')
+        if not sid:
+            return self._send(403, {'error': 'Accesso scaduto: ricarica la pagina e scrivi di nuovo il codice.'})
+        if u.path == '/api/ping':
+            return self._send(200, {'ok': True, 'app': 'cercaveicoli', 'version': VERSION, 'boot': BOOT})
+        if not (u.path in self.GET_OK or u.path.startswith('/api/scan/')):
+            return self._send(403, {'error': PHONE_NO})
+        if u.path == '/api/status':
+            if not self._auth(parse_qs(u.query)):
+                return self._send(403, {'error': STALE})
+            if not self._page_ok():
+                return self._send(409, {'error': STALE})
+            return self._send(200, phone_public_status())
+        return Handler._get(self)
+
+    def _post(self):
+        u = urlparse(self.path)
+        if not self._host_ok():
+            return self._send(403, {'error': 'Accesso consentito solo dalla rete di casa o dell\'ufficio.'})
+        if u.path == '/api/phone/login':
+            if self.headers.get('X-CV-Phone') != '1':  # una pagina di un altro sito non puo' mandare questa intestazione
+                return self._send(403, {'error': 'Richiesta non valida.'})
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                data = json.loads(self.rfile.read(n).decode('utf-8') or 'null') if 0 < n < 2000 else None
+            except ValueError:
+                data = None
+            try:
+                sid = phone_login((data or {}).get('pin') if isinstance(data, dict) else '')
+            except ValueError as e:
+                return self._send(403, {'error': str(e)})
+            return self._send(200, {'ok': True}, extra={'Set-Cookie': 'cvp=%s; Max-Age=%d; Path=/; HttpOnly; SameSite=Strict' % (sid, PHONE_DAYS * 86400)})
+        if u.path not in self.POST_OK:
+            return self._send(403, {'error': PHONE_NO})
+        return Handler._post(self)
 
 
 def _flag(name, max_age):
@@ -4901,6 +5215,11 @@ def main():
         sys.exit(1)
     url = 'http://127.0.0.1:%d/' % httpd.server_address[1]
     SERVER_URL = url
+    try:
+        if _phone_cfg().get('on') and phone_start():  # l'uso dal telefono, se era acceso, resta acceso da un avvio all'altro
+            print('Uso dal telefono acceso: http://%s:%d/' % ((lan_ips() or ['indirizzo-di-questo-computer'])[0], PHONE['port']))
+    except Exception as e:
+        log_error('avvio dell\'uso dal telefono', e)
     atexit.register(_shutdown_reader)
     atexit.register(marks_flush)
     atexit.register(details_flush)

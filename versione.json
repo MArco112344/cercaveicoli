@@ -1,18 +1,18 @@
 {
- "version": "3.0",
- "note": "apre la scheda dell'annuncio quando mancano cambio, alimentazione o CV",
+ "version": "3.1",
+ "note": "si usa anche dal telefono, sulla rete di casa o dell'ufficio",
  "files": {
   "server.py": {
-   "sha256": "d37107452b6492dcbd0c46f7cba85def38eb07c6f246664f217b0f27ff65c447",
-   "size": 253364
+   "sha256": "ced435d7b425040cdf6300863d6a972b3e027cabd01cd75749345ef5a1af4833",
+   "size": 269663
   },
   "index.html": {
-   "sha256": "b980750eae5ce72a5c702822a654cd24583e4c4eb19a805ad916b7cc97d2723c",
-   "size": 157516
+   "sha256": "a8f47b92f5736a07875103c2356105be7352aacac1ddba4341203a81cedb7530",
+   "size": 173422
   },
   "LEGGIMI.txt": {
-   "sha256": "f2bcf7f2f93585ee91503d380ee5380829f2c21304cbd60553460734d2ac8563",
-   "size": 18038
+   "sha256": "5c76222be8d65e73840dbe28aae948e16f486aa209502e56004df8ba4cb67dab",
+   "size": 21252
   },
   "cacert.pem": {
    "sha256": "d87887200c9a705dccc937b9b83b5e67e47024c4a4b7f9dd15700c72e0f55453",
