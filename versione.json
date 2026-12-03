@@ -1,14 +1,14 @@
 {
- "version": "3.5",
- "note": "versione online con password (dal telefono senza il computer acceso); nuova grafica per il telefono; il programma ora si chiama Cercaveicoli LDA",
+ "version": "3.6",
+ "note": "versione online con password (dal telefono senza il computer acceso); nuova grafica per il telefono, uguale su iPhone e Android; il programma ora si chiama Cercaveicoli LDA",
  "files": {
   "server.py": {
-   "sha256": "3ae0e96ee0ddb9d8bfa60fed88f87bc108d0e84647d132c0a53b777962586013",
+   "sha256": "8b34584eb5f890f0c0b21fea90647eaed387dc42f16de01554445b701278db1f",
    "size": 307147
   },
   "index.html": {
-   "sha256": "e13e60b1c71f5cbb726fe632d05dfcd5751373d1ed4c172270cda71bf8cc3a4d",
-   "size": 202880
+   "sha256": "a093ba316e36932aefe41c68fd635195559904fc11c0ed4c15844a3bfa3fe639",
+   "size": 202896
   },
   "LEGGIMI.txt": {
    "sha256": "ebf31917e0839c45b1e2cbeb3ca6155b5071f8bcda7bfc8a3a3b592160334f09",
