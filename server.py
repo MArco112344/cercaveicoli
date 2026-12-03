@@ -69,9 +69,9 @@ BOOT = secrets.token_hex(6)  # cambia a ogni avvio: la pagina se ne accorge e si
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_PAGES_PER_SCAN = 60
-VERSION = '3.1'
+VERSION = '3.2'
 # Lettura diretta: il programma si presenta con il proprio nome, senza fingersi un browser
-UA = "CercaveicoliImport/3.1 (ricerca auto avviata dall'utente; poche pagine per sito)"
+UA = "CercaveicoliImport/3.2 (ricerca auto avviata dall'utente; poche pagine per sito)"
 ROBOT_NAME = 'cercaveicoliimport'
 DIRECT_GAP = float(os.environ.get('CV_DIRECT_GAP') or 1.2)  # secondi tra due letture dello stesso sito
 TEST_ORIGIN = os.environ.get('CV_TEST_ORIGIN', '').rstrip('/')  # solo per le prove
@@ -1127,16 +1127,16 @@ def color_hint(text):
 EQUIP = {
     'tetto': ('tetto panoramico', r'pano|panorama\w*|panoram\w*|toit\s+(?:ouvrant\s+)?pano\w*|techo\s+(?:solar\s+)?panoram\w*|glasdach|panoramadak|tetto\s+panoram\w*'),
     'apribile': ('tetto apribile', r'schiebedach|schiebe-?dach|toit\s+ouvrant|techo\s+(?:solar|corredizo|practicable)|sunroof|tetto\s+apribile|tettuccio(?:\s+apribile)?|schuifdak|open\s+dak|panorama\w*schiebedach'),
-    'pelle': ('interni in pelle', r'\w*leder\w*|cuir|cuero|piel|pelle|leather|lederen'),
-    'navi': ('navigatore', r'navi\w*|gps|navegador'),
+    'pelle': ('interni in pelle', r'\w*leder\w*|cuir|cuero|piel|pelle|leather|lederen|(?:bekleding|interieur|stoelen)\s*:?\s*(?:half\s?)?leer|leren\s+(?:bekleding|interieur|stoelen|bank)|(?:half|vol)\s?leer'),
+    'navi': ('navigatore', r'navi\w*|gps|navega\w+'),
     'gancio': ('gancio traino', r'ahk|anhangerkupplung|anhaengerkupplung|anhangerkuppl\w*|attelage|enganche|bola\s+de\s+remolque|gancio(?:\s+(?:di\s+)?traino)?|trekhaak|tow\s?bar'),
     'sedilirisc': ('sedili riscaldati', r'sitzheizung|shz|sieges\s+chauffants|asientos\s+calefactables|asientos\s+calefactados|sedili\s+riscaldat\w*|stoelverwarming|heated\s+seats'),
     'hud': ('head-up display', r'head[- ]?up(?:[- ]display)?|hud|affichage\s+tete\s+haute'),
-    'acc': ('cruise control adattivo', r'acc|abstandstempomat|abstandsregel\w*|adaptive\s+cruise(?:\s+control)?|regulateur\s+adaptatif|control\s+de\s+crucero\s+adaptativo|cruise\s+(?:control\s+)?adattivo|distronic\w*'),
+    'acc': ('cruise control adattivo', r'acc|abstandstempomat|abstandsregel\w*|adaptive\s+cruise(?:\s+control)?|adaptieve\s+cruise\s?control|adaptive[rn]?\s+(?:tempomat|geschwindigkeitsregel\w*)|regulateur\s+(?:de\s+vitesse\s+)?(?:adaptatif|actif)|control\s+de\s+crucero\s+adaptativo|cruise\s+(?:control\s+)?adattivo|distronic\w*'),
     'carplay': ('Apple CarPlay', r'carplay|car\s+play|apple\s+car\w*'),
     'android': ('Android Auto', r'android\s+auto'),
-    'camera': ('telecamera', r'ruckfahrkamera|rueckfahrkamera|kamera|camera(?:\s+de\s+recul)?|camara(?:\s+trasera)?|telecamera|retrocamera|achteruitrijcamera|rfk'),
-    'cam360': ('telecamera 360', r'360\s?(?:°|grad)?\s*(?:kamera|camera|camara)?|surround\s+view|area\s+view|top\s+view'),
+    'camera': ('telecamera', r'ruckfahrkamera|rueckfahrkamera|kamera|camera(?:\s+de\s+recul)?|camara(?:\s+trasera)?|telecamera|retrocamera|achteruitrijcamera|parkeercamera|rfk'),
+    'cam360': ('telecamera 360', r'360[\s-]*(?:°|grad|gradi|degres|graden)?[\s-]*(?:kamera|camera|camara|cam|view)|(?:kamera|camera|camara|vue|vision)\s+(?:a\s+)?360(?:\s?°)?|surround\s?view|area\s+view|top\s+view|around\s+view|rundumsicht\w*|rundumkamera|bird\s?view'),
     'xenon': ('fari xeno', r'xenon|bi-?xenon|xeno'),
     'led': ('fari LED', r'led|voll-?led|full\s?led|matrix\w*|iq\.?\s?light'),
     'clima': ('clima automatico', r'klimaautomatik|klimaaut\w*|clim(?:atisation)?\s+auto\w*|climatizador|clima\s+automatico|climatizzatore\s+automatico|climate\s+control|bizona|bi-?zone|2-?zonen'),
@@ -1151,7 +1151,58 @@ EQUIP = {
     'sensori': ('sensori di parcheggio', r'pdc|einparkhilfe|parksensor\w*|park\s?distance(?:\s+control)?|radars?\s+de\s+(?:recul|stationnement)|aide\s+au\s+stationnement|sensores?\s+de\s+aparcamiento|sensori\s+(?:di\s+)?parcheggio|parkeersensoren|parking\s+sensors?|parktronic'),
     'cockpit': ('strumentazione digitale', r'virtual\s+cockpit|digital\s+cockpit|cockpit\s+(?:digital\w*|virtuel\w*)|digitales?\s+(?:cockpit|kombiinstrument)|active\s+info(?:\s+display)?|quadro\s+strumenti\s+digitale|interamente\s+digitale|i-?cockpit'),
 }
+EQUIP.update({
+    'cruise': ('cruise control', r'\w*tempomat\w*|geschwindigkeitsregel\w*|regulateur(?:\s+de\s+vitesse)?|control\s+de\s+(?:crucero|velocidad)|velocidad\s+de\s+crucero|cruise\s?control|regolatore\s+di\s+velocita|distronic\w*|acc'),
+    'memoria': ('sedili elettrici', r'elektr\w*\s+(?:verstellbare\s+|einstellbare\s+)?(?:vorder)?sitz\w*|sitz\w*\s*,?\s*elektr\w*|sitzverstellung\s+elektr\w*|memory(?:[\s-]?(?:sitze?|paket|funktion))?|sitzmemory|sieges\s+(?:avant\s+)?electriques|sieges\s+a\s+memoire|'
+                r'asientos\s+(?:delanteros\s+)?electricos|sedili\s+elettrici|sedili\s+(?:con\s+)?memoria|elektrische\s+stoelen|elektrisch\s+verstelbare\s+(?:voor)?stoel\w*|power\s+seats|electric\s+seats'),
+    'bsm': ('angolo cieco', r'totwinkel\w*|toter[\s-]winkel\w*|tote[rn]?[\s-]winkel[\s-]\w+|blind\s?spot\w*|angles?\s+morts?|angulo\s+muerto|dodehoek\w*|angolo\s+cieco|spurwechselassistent|side\s+assist|blis'),
+    'lane': ('mantenimento corsia', r'spurhalte\w*|spurassistent|spurverlassens\w*|lane\s?(?:assist|keeping|departure)\w*|aide\s+au\s+maintien\s+(?:de|dans\s+la)\s+(?:voie|file)|maintien\s+(?:de|dans)\s+(?:la\s+)?(?:voie|file)|franchissement\s+(?:involontaire\s+)?de\s+ligne|'
+             r'asistente\s+de\s+carril|mantenimiento\s+de\s+carril|alerta\s+de\s+(?:cambio\s+de\s+)?carril|rijstrook\w*|rijbaan\w*assist\w*|mantenimento\s+(?:di\s+|della\s+)?corsia'),
+    'audio': ('impianto audio premium', r'harman[\s/-]*kardon|burmester|bose|bang\s*(?:&|and|und|\+)?\s*olufsen|b\s?&\s?o|meridian|bowers\s*(?:&|and|und)?\s*wilkins|b\s?&\s?w|jbl|dynaudio|mark\s+levinson|naim|beats\s?audio|focal'),
+    'ambient': ('luci ambiente', r'ambiente\w*beleuchtung|ambientelicht|ambient\w*[\s-]?(?:light\w*|beleuchtung|lighting|licht)|eclairage\s+d\s?\'?\s?ambiance|luz\s+ambiental|iluminacion\s+ambiental|sfeerverlichting|luci\s+(?:d\s?\'?\s?)?ambiente|illuminazione\s+(?:d\s?\'?\s?)?ambiente'),
+    'parkassist': ('parcheggio automatico', r'parkassistent|park\s?assist\w*|einparkassistent|parklenkassistent|parkpilot|stationnement\s+automatique|aparcamiento\s+automatico|asistente\s+de\s+aparcamiento|parcheggio\s+automatico|automatisch\s+inparkeren|parkeerassistent|self\s?parking|active\s+park\w*'),
+    'massaggio': ('sedili massaggianti', r'massage\w*|sieges\s+massants|masaje|sedili\s+massaggianti|massaggio'),
+    'cerchi': ('cerchi in lega', r'alufelgen|alu-?felgen|leichtmetallfelgen|leichtmetallrader|lm-?felgen|jantes\s+(?:en\s+)?(?:alu\w*|alliage)|llantas\s+de\s+aleacion|cerchi\s+in\s+lega|lichtmetalen\s+velgen|alloy\s+wheels|alloys'),
+    'wireless': ('ricarica wireless', r'induktive?s?\s+lade\w*|induktions?lade\w*|induktiv\w*\s+laden|wireless\s+charg\w*|kabellose?s?\s+lade\w*|chargeur\s+(?:a\s+|par\s+)?induction|recharge\s+(?:sans\s+fil|par\s+induction)|carga\s+inalambrica|ricarica\s+wireless|draadloos\s+(?:op)?laden'),
+})
 EQUIP_RE = dict((k, re.compile(r'(?<![a-z0-9])(?:' + v[1] + r')(?![a-z0-9])')) for k, v in EQUIP.items())
+EQUIP_VERSION = 2  # cambia quando cambia l'elenco: le schede lette prima si rileggono
+# scritte che contengono la parola ma dicono altro: si tolgono dal testo prima di cercare
+EQUIP_NOT_RE = dict((k, re.compile(r'(?<![a-z0-9])(?:' + v + r')(?![a-z0-9])')) for k, v in {
+    'pelle': r'\w*leder\w*lenkrad\w*|leder[\s-]*(?:multifunktions|sport|mf)?[\s-]*(?:lenkrad|schaltknauf|schalthebel|schaltsack|optik|nachbildung|imitat)\w*|lenkrad\w*\s*(?:in\s+|mit\s+|\(\s*)?leder|ledernachbildung\w*|kunstleder\w*|lederoptik|lederfrei|'
+             r'volant\s+(?:sport\s+|multifonctions?\s+)?(?:en\s+|gaine\s+)?cuir|pommeau\s+(?:de\s+(?:levier\s+de\s+)?vitesses?\s+)?(?:en\s+)?cuir|simili\s*-?\s*cuir|'
+             r'volante\s+(?:multifuncion\s+|multifunzione\s+|deportivo\s+|sportivo\s+)?(?:de\s+|en\s+|in\s+)?(?:cuero|piel|pelle)|pomo\s+(?:de\s+|en\s+)?(?:cuero|piel)|pomello\s+(?:del\s+cambio\s+)?in\s+pelle|(?:eco|simil|finta)\s*-?\s*pelle|'
+             r'leather\s+steering\s+wheel|leder(?:en)?\s+stuur\w*|stuur\w*\s+(?:met\s+)?leder|kunstleer|kunstleder',
+    'navi': r'navi\w*[\s-]*vorbereitung|(?:vorbereitung|vorrustung)\s+(?:fur\s+)?navi\w*|pre-?equipement\s+(?:gps|navigation)|predisposizione\s+(?:per\s+(?:il\s+)?)?navi\w*|navigatie\s?voorbereiding',
+    'led': r'led[\s-]*(?:tagfahrlicht\w*|ruckleuchten|rucklichter|heckleuchten|innen\w*|nebel\w*|blinker|kennzeichen\w*|ambiente\w*|leseleuchten|dagrijverlichting|achterlichten)|tagfahrlicht(?:er)?\s+(?:in\s+)?led|'
+            r'feux\s+(?:de\s+jour|diurnes|arriere)\s+(?:a\s+)?led|dagrijverlichting\s+led|luces\s+diurnas\s+(?:de\s+)?led|luci\s+diurne\s+(?:a\s+)?led',
+    'gancio': r'(?:ahk|anhangerkupplung)[\s-]*vorbereitung|vorbereitung\s+(?:fur\s+)?(?:ahk|anhangerkupplung)',
+    'cruise': r'regulateur\s+de\s+(?:tension|pression)',
+}.items())
+EQUIP_NEG_RE = re.compile(r"(?:^|[^a-z0-9])(?:kein|keine|keinen|keiner|ohne|nicht|sans|pas\s+de|pas\s+d|aucun|aucune|geen|zonder|sin|senza|non|no|not|without)\s+(?:[a-z0-9']+[\s']+){0,2}$")
+
+
+def equip_has(key, ptext):
+    """True se il testo (gia' passato per _plain) dichiara quella dotazione. Non contano le scritte che contengono la parola
+    ma dicono altro ("Lederlenkrad", "LED-Tagfahrlicht", "Navi-Vorbereitung") ne' le negazioni ("ohne AHK", "kein Navi")."""
+    rx = EQUIP_RE.get(key)
+    if not rx or not ptext:
+        return False
+    no = EQUIP_NOT_RE.get(key)
+    if no:
+        ptext = no.sub(' . ', ptext)
+    for m in rx.finditer(ptext):
+        if not EQUIP_NEG_RE.search(ptext[max(0, m.start() - 36):m.start()]):
+            return True
+    return False
+
+
+def equip_state(item, key, ptext):
+    """1 = l'annuncio dichiara quella dotazione; 0 = la sua scheda e' stata letta, ha dotazioni o descrizione, e non la nomina;
+    None = non si sa (scheda non letta, o senza testo utile)."""
+    if key in (item.get('_eq') or ()) or equip_has(key, ptext):
+        return 1
+    return 0 if item.get('_eqn') else None
 OWNER1_RE = re.compile(r'(?<![a-z0-9])(?:unico\s+proprietario|uniproprietario|1\s?\.?\s?hand|erste[rn]?\s+hand|1\.\s?hd|premiere\s+main|1\s?(?:ere|re)\s+main|primera\s+mano|unico\s+dueno|'
                        r'un\s+solo\s+dueno|unico\s+propietario|1\s+eigenaar|1e\s+eigenaar|eerste\s+eigenaar|one\s+owner|1\s+owner|first\s+owner)(?![a-z0-9])')
 SEATS_RE = re.compile(r'(?<![a-z0-9])(\d)\s?-?\s?(?:posti|sitzer|sitze|sitzplatze|places|plazas|seater|seats|zits|zitplaatsen|zitter|pl)(?![a-z0-9])')
@@ -2705,7 +2756,7 @@ def judge(item, crit, trust=()):
     if 'eq' not in trust:
         ptext = _plain(text)
         for key in crit.get('eq') or []:  # 'eq:tetto' = questa dotazione l'ha gia' filtrata il sito
-            if key in EQUIP_RE and ('eq:' + key) not in trust and not EQUIP_RE[key].search(ptext):
+            if key in EQUIP_RE and ('eq:' + key) not in trust and equip_state(item, key, ptext) != 1:
                 missing.append(EQUIP[key][0])
     if crit.get('owners1') and 'owners' not in trust and not OWNER1_RE.search(_plain(text)):
         missing.append('unico proprietario')
@@ -2738,7 +2789,20 @@ def judge_all(found, crit, trust=()):
             it['dmg'] = True
         else:
             it.pop('dmg', None)
-        for k in ('_txt', 'src', 'loose', 'more'):
+        if crit.get('eq'):  # per ogni optional richiesto: 2 = l'ha filtrato il sito, 1 = l'annuncio lo dichiara, 0 = scheda letta e non lo nomina; assente = da verificare
+            ptext = _plain((it.get('title') or '') + ' | ' + str(it.get('more') or '') + ' | ' + (it.get('_txt') or ''))
+            st = {}
+            for key in crit['eq']:
+                if key not in EQUIP_RE:
+                    continue
+                if 'eq' in trust or ('eq:' + key) in trust:
+                    st[key] = 2
+                else:
+                    v = equip_state(it, key, ptext)
+                    if v is not None:
+                        st[key] = v
+            it['eq'] = st
+        for k in ('_txt', 'src', 'loose', 'more', '_eq', '_eqn'):
             it.pop(k, None)
         kept.append(it)
     return kept, dropped
@@ -2774,6 +2838,11 @@ DETAIL_LABELS = dict((lab, field) for field, labs in {
 }.items() for lab in labs.split('|'))
 DETAIL_DESC_IDS = {'viewad-description-text'}   # Kleinanzeigen: il testo scritto dal venditore
 DETAIL_FEAT_CLASSES = {'checktag'}              # Kleinanzeigen: le dotazioni spuntate dal venditore
+# altre zone con dotazioni e descrizione: servono solo a riconoscere gli optional, non toccano gli altri dati della scheda
+DETAIL_EQ_CLASSES = {'Description-module-description': 'eqd', 'CarAttributes-module-root': 'eqf'}  # Marktplaats, 2dehands, 2ememain
+DETAIL_EQ_MARKS = {'adview_description_container': 'eqd', 'criteria_container': 'eqf',           # Leboncoin (data-qa-id)
+                   'vip-vehicle-description-text': 'eqd', 'vip-features': 'eqf'}                  # mobile.de (data-testid)
+DETAIL_EQ_IDS = {'viewad-details': 'eqf', 'car-attributes-root': 'eqf'}                           # Kleinanzeigen (elenco dei dati), Marktplaats e 2dehands
 DETAIL_SELLER_LINES = {'privater nutzer': 'Privato', 'gewerblicher nutzer': 'Concessionario'}  # Kleinanzeigen, nel riquadro del venditore
 DETAIL_UNITS = re.compile(r'^(?:ps|cv|ch|kw|pk|hp|km)\b', re.I)
 BODY_SURE = ('SW', 'CA', 'CO')  # "Limousine" e "Berline" nelle schede indicano anche le due volumi: non dicono la carrozzeria
@@ -2786,7 +2855,7 @@ class _DetailDoc(HTMLParser):
     def __init__(self):
         HTMLParser.__init__(self, convert_charrefs=True)
         self.chunks, self.h1, self.title, self.price = [], [], [], None
-        self.zones = {'desc': [], 'feat': []}
+        self.zones = {'desc': [], 'feat': [], 'eqd': [], 'eqf': []}
         self._skip = self._h1 = self._title = 0
         self._zone = []  # [nome, tag, quante volte quel tag e' aperto dentro la zona]
 
@@ -2812,7 +2881,11 @@ class _DetailDoc(HTMLParser):
                 z[2] += 1
         cls = set(a.get('class', '').split())
         name = 'desc' if a.get('id') in DETAIL_DESC_IDS else ('feat' if cls & DETAIL_FEAT_CLASSES else '')
-        if name:
+        if not name:
+            name = DETAIL_EQ_IDS.get(a.get('id') or '', '') or DETAIL_EQ_MARKS.get(a.get('data-qa-id') or a.get('data-testid') or '', '')
+            for c in cls:
+                name = name or DETAIL_EQ_CLASSES.get(c, '')
+        if name and not any(z[0] == name for z in self._zone):  # una zona dentro la stessa zona non si conta due volte
             self._zone.append([name, tag, 1])
 
     def handle_endtag(self, tag):
@@ -3065,6 +3138,15 @@ def read_detail(html, url, item):
             info['iva'] = iva
     if more:
         info['more'] = ' '.join(more)[:120]
+    # optional: si cercano solo dove la scheda parla di QUESTO veicolo (dotazioni e descrizione), mai nel resto della pagina,
+    # che elenca anche altri annunci
+    eqtext = _plain(' | '.join(doc.zones['feat'] + doc.zones['eqf'] + doc.zones['desc'] + doc.zones['eqd'] + ([ld['desc']] if ld.get('desc') else [])))[:60000]
+    info['eqv'] = EQUIP_VERSION
+    if len(eqtext) >= 40:
+        info['eqn'] = 1
+        found = [k for k in EQUIP if equip_has(k, eqtext)]
+        if found:
+            info['eq'] = found
     return info, ''  # anche vuoto: e' la scheda giusta, ma non dice nulla in piu'
 
 
@@ -3134,6 +3216,10 @@ def _merge_detail(raw, info):
         it['_txt'] = ((it.get('_txt') or '') + ' | ' + info['text'])[:4200]
     if info.get('more'):
         it['more'] = (str(it.get('more') or '') + ' ' + info['more']).strip()
+    if info.get('eq'):
+        it['_eq'] = sorted(set(it.get('_eq') or []) | set(info['eq']))
+    if info.get('eqn'):
+        it['_eqn'] = 1
     return it
 
 
@@ -3152,12 +3238,19 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
     with DETAILS_LOCK:
         paths = [p for p in paths if DETAIL_OFF.get((site, p[0]), 0) < time.time()]
     fails, swap = {}, {}
-    planned = min(cap, sum(1 for x in todo if detail_cached(mark_key(x['url'])) is None and DETAIL_BAD.get(mark_key(x['url']), 0) <= time.time()))
+    want_eq = bool(crit.get('eq'))
+
+    def cached(key):
+        info = detail_cached(key)
+        if info is not None and want_eq and info.get('eqv') != EQUIP_VERSION:
+            return None  # letta quando il programma non guardava gli optional, o con un elenco piu' corto
+        return info
+    planned = min(cap, sum(1 for x in todo if cached(mark_key(x['url'])) is None and DETAIL_BAD.get(mark_key(x['url']), 0) <= time.time()))
     for x in todo:
         if job.get('cancel'):
             break
         key = mark_key(x['url'])
-        info = detail_cached(key)
+        info = cached(key)
         if info is not None:
             stats['cache'] += 1
         elif DETAIL_BAD.get(key, 0) > time.time():
@@ -3208,6 +3301,8 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
             y['det'] = got
             swap[id(x)] = y
             stats['done'] += 1
+        elif (y.get('eq') or {}) != (x.get('eq') or {}):
+            swap[id(x)] = y  # nulla di nuovo trovato, ma ora si sa che la scheda non nomina quell'optional
     out = [swap.get(id(x), x) for x in kept]
     with JOBS_LOCK:
         tot = job.setdefault('det', {'open': 0, 'done': 0, 'cache': 0, 'drop': 0, 'left': 0})
@@ -3686,6 +3781,12 @@ def _add_results(job, items):
                 first['new'] = False  # la stessa auto era gia' uscita su quest'altro sito
             if first.get('unk') and not x.get('unk'):
                 first['unk'] = []  # l'altro sito dichiara anche i dati che qui mancavano
+            if isinstance(x.get('eq'), dict):  # optional: "c'e'" vince su "non indicato" e su "da verificare"
+                e = dict(first.get('eq') or {})
+                for k2, v2 in x['eq'].items():
+                    if (v2 and not e.get(k2)) or k2 not in e:
+                        e[k2] = v2
+                first['eq'] = e
             for f in ('year', 'gear', 'fuel', 'power', 'seller'):
                 if first.get(f) in (None, '') and x.get(f) not in (None, ''):
                     first[f] = x[f]
@@ -4045,15 +4146,17 @@ def import_page(payload):
 def export_csv(job):
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=';', lineterminator='\r\n')
-    w.writerow(['Veicolo', 'Prezzo EUR', 'Km', 'Anno', 'Cambio', 'Alimentazione', 'Potenza CV', 'Paese', 'Sito', 'Venditore', 'IVA detraibile', 'Dati mancanti', 'Link', 'Interessante', 'Nuovo', 'Letto nella scheda'])
+    w.writerow(['Veicolo', 'Prezzo EUR', 'Km', 'Anno', 'Cambio', 'Alimentazione', 'Potenza CV', 'Paese', 'Sito', 'Venditore', 'IVA detraibile', 'Dati mancanti', 'Link', 'Interessante', 'Nuovo', 'Letto nella scheda', 'Optional richiesti'])
     pub = marks_public()
     hid, fav = set(pub['hiddenKeys']), set(pub['favKeys'])
+    want = [k for k in ((job.get('criteria') or {}).get('eq') or []) if isinstance(k, str)]
     for r in sorted(job['results'], key=lambda x: (bool(x.get('unk')), x.get('price') is None, x.get('price') or 0)):
         if hid & set(item_keys(r)):
             continue  # annuncio nascosto dall'utente
         w.writerow([r.get('title', ''), r.get('price') or '', r.get('km') if r.get('km') is not None else '', r.get('year') or '',
                     GEAR_LABEL.get(r.get('gear'), ''), FUEL_LABEL.get(r.get('fuel'), ''), r.get('power') or '', r.get('country', ''), r.get('site', ''), r.get('seller', ''),
-                    'si' if r.get('iva') else '', ', '.join(r.get('unk') or []), r.get('url', ''), 'si' if fav & set(item_keys(r)) else '', 'si' if r.get('new') else '', ', '.join(r.get('det') or [])])
+                    'si' if r.get('iva') else '', ', '.join(r.get('unk') or []), r.get('url', ''), 'si' if fav & set(item_keys(r)) else '', 'si' if r.get('new') else '', ', '.join(r.get('det') or []),
+                    '; '.join('%s: %s' % (EQUIP[k][0], {2: 'si', 1: 'si', 0: 'non indicato'}.get((r.get('eq') or {}).get(k), 'da verificare')) for k in want if k in EQUIP)])
     return ('﻿' + buf.getvalue()).encode('utf-8')
 
 

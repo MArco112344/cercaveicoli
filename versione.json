@@ -1,18 +1,18 @@
 {
- "version": "3.1",
- "note": "si usa anche dal telefono, sulla rete di casa o dell'ufficio",
+ "version": "3.2",
+ "note": "optional del veicolo: elenco da spuntare e, per ogni annuncio, c'e' / non indicato / da verificare",
  "files": {
   "server.py": {
-   "sha256": "ced435d7b425040cdf6300863d6a972b3e027cabd01cd75749345ef5a1af4833",
-   "size": 269663
+   "sha256": "2ac2eb0e90d2a78a35b073a3fe563784feadda523bf338cdd5e773a4fca12388",
+   "size": 279311
   },
   "index.html": {
-   "sha256": "a8f47b92f5736a07875103c2356105be7352aacac1ddba4341203a81cedb7530",
-   "size": 173422
+   "sha256": "1b5ee5e25b375c02dcbbe43748b9356ef3fe90c6c4ec7a6c3ed6270b3fce5a6a",
+   "size": 179181
   },
   "LEGGIMI.txt": {
-   "sha256": "5c76222be8d65e73840dbe28aae948e16f486aa209502e56004df8ba4cb67dab",
-   "size": 21252
+   "sha256": "0546f70a6c7059485cb74f98f158e5de8b57c7de07a8e0ccefb22260579eff9d",
+   "size": 23391
   },
   "cacert.pem": {
    "sha256": "d87887200c9a705dccc937b9b83b5e67e47024c4a4b7f9dd15700c72e0f55453",

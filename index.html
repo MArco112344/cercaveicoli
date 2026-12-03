@@ -131,6 +131,16 @@ td a{color:var(--accent);font-weight:500;overflow-wrap:anywhere}
 .sub{font-size:12px;color:var(--muted);margin-top:2px}
 .sub .flag{color:var(--warn);font-weight:500}
 .sub .det{color:var(--accent);font-weight:500}
+.eqpick{margin:10px 0 0;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface)}
+.eqpick>summary{cursor:pointer;font-weight:600;font-size:15px}
+.eqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 14px;margin-top:10px}
+.eqgrid label{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;cursor:pointer}
+.eqgrid input{margin:0;width:17px;height:17px;flex:0 0 auto}
+.eqrow{margin-top:3px}
+.eqc{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12.5px;margin:2px 4px 0 0;border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.eqc.ok{background:rgba(34,160,90,.16);border-color:rgba(34,160,90,.55)}
+.eqc.no{background:rgba(214,60,60,.13);border-color:rgba(214,60,60,.5)}
+.eqc.q{background:rgba(214,160,20,.18);border-color:rgba(214,160,20,.6)}
 .pick{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .pick label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
 .pick select{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:180px;max-width:100%}
@@ -183,8 +193,14 @@ ul.plain{margin:0;padding-left:18px}
       <label>Marca<select id="p_make"></select></label>
       <label>Modello<select id="p_model" disabled><option value="">Prima scegli la marca</option></select></label>
     </div>
+    <details class="eqpick" id="eqPick">
+      <summary id="eqSum">Optional: nessuno scelto (clicca per scegliere)</summary>
+      <div class="eqgrid" id="eqGrid"></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="small ghost" id="eqClear" style="display:none">Togli tutti</button></div>
+      <p class="hint" style="margin-top:8px">Spunta gli optional che l'auto deve avere. Il programma li cerca nel titolo e, quando serve, nella scheda di ogni annuncio (dotazioni e descrizione). In tabella ogni annuncio dice: «✓» c'è, «non indicato» la scheda non lo nomina, «da verificare» la scheda non è stata letta.</p>
+    </details>
     <p class="understood" id="understood" aria-live="polite"></p>
-    <p class="hint">Scrivi l'auto come la diresti a voce e premi Cerca. Capisce marca e modello, anno ("dal 2019", "2019-2021"), prezzo, km, cambio, alimentazione, e anche: potenza ("245 cv", "almeno 150 cv"), "4x4", colore, "iva esposta", "solo concessionari" o "no privati", "sw", dotazioni ("tetto panoramico", "pelle", "navi", "gancio traino"), "unico proprietario", "7 posti", "solo germania", parole da escludere ("no tcr"). Le auto incidentate sono escluse, a meno che tu non scriva "anche incidentate".</p>
+    <p class="hint">Scrivi l'auto come la diresti a voce e premi Cerca. Capisce marca e modello, anno ("dal 2019", "2019-2021"), prezzo, km, cambio, alimentazione, e anche: potenza ("245 cv", "almeno 150 cv"), "4x4", colore, "iva esposta", "solo concessionari" o "no privati", "sw", optional ("tetto panoramico", "pelle", "navi", "gancio traino"; oppure spuntali nell'elenco Optional qui sopra), "unico proprietario", "7 posti", "solo germania", parole da escludere ("no tcr"). Le auto incidentate sono escluse, a meno che tu non scriva "anche incidentate".</p>
     <details id="filterBox">
       <summary>Correggi i filtri a mano</summary>
       <div class="filters" id="filters">
@@ -328,11 +344,21 @@ var CV = (function(){
     ['volante','volante riscaldato','(?:volante\\s+riscaldat[oi])',136],
     ['pneumatiche','sospensioni pneumatiche','(?:sospensioni\\s+pneumatiche|sospensioni\\s+ad\\s+aria|airmatic)',144],
     ['webasto','riscaldamento ausiliario','(?:webasto|riscaldamento\\s+(?:ausiliario|supplementare)|standheizung)',52],
-    ['keyless','apertura senza chiave','(?:keyless(?:\\s+(?:go|entry))?|senza\\s+chiave)',153],
+    ['keyless','apertura senza chiave','(?:(?:apertura|accesso|avviamento)\\s+senza\\s+chiave|keyless(?:\\s+(?:go|entry))?|senza\\s+chiave)',153],
     ['oscurati','vetri oscurati','(?:vetri\\s+(?:oscurati|scuri|privacy))',54],
     ['ventilati','sedili ventilati','(?:sedili\\s+ventilati)',154],
     ['sensori','sensori di parcheggio','(?:sensori\\s+(?:di\\s+)?parcheggio|pdc)',0],
-    ['cockpit','strumentazione digitale','(?:virtual\\s+cockpit|cockpit\\s+digitale|digital\\s+cockpit|strumentazione\\s+digitale|quadro\\s+digitale)',224]];
+    ['cockpit','strumentazione digitale','(?:virtual\\s+cockpit|cockpit\\s+digitale|digital\\s+cockpit|strumentazione\\s+digitale|quadro\\s+digitale)',224],
+    ['cruise','cruise control','(?:cruise\\s+control|tempomat|regolatore\\s+di\\s+velocita)',0],
+    ['memoria','sedili elettrici','(?:sedili\\s+elettrici|sedili\\s+(?:con\\s+)?memoria|sedili\\s+memory)',0],
+    ['bsm','angolo cieco','(?:angolo\\s+cieco|angoli\\s+ciechi|blind\\s+spot)',0],
+    ['lane','mantenimento corsia','(?:mantenimento\\s+(?:di\\s+|della\\s+)?corsia|lane\\s+assist)',0],
+    ['audio','impianto audio premium','(?:impianto\\s+audio\\s+premium|audio\\s+premium)',0],
+    ['ambient','luci ambiente','(?:luci\\s+(?:d\\W?\\s?)?ambiente|luce\\s+ambiente|ambient\\s+light)',0],
+    ['parkassist','parcheggio automatico','(?:parcheggio\\s+automatico|parcheggio\\s+assistito|park\\s+assist)',0],
+    ['massaggio','sedili massaggianti','(?:sedili\\s+massaggianti|sedili\\s+(?:con\\s+)?massaggio)',0],
+    ['cerchi','cerchi in lega','(?:cerchi\\s+in\\s+lega)',0],
+    ['wireless','ricarica wireless','(?:ricarica\\s+wireless|caricatore\\s+wireless|ricarica\\s+a\\s+induzione)',0]];
   var EQUIP_NAME = {}, EQUIP_AS24 = {};
   EQUIP.forEach(function(e){ EQUIP_NAME[e[0]] = e[1]; if(e[3]) EQUIP_AS24[e[0]] = e[3]; });
   var COUNTRY_WORDS = [['DE','(?:germania|tedesc[aohe]+|deutschland)'],['BE','(?:belgio|belg[aihe]+)'],['FR','(?:francia|frances[ei])'],['ES','(?:spagna|spagnol[aoie])'],
@@ -1244,7 +1270,7 @@ if(typeof module!=='undefined') module.exports = CV;
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
   function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
-  var PAGE_V = '3.1';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
+  var PAGE_V = '3.2';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
   var REMOTE = !!(LOCAL && LOCAL.phone);  // la pagina e' aperta dal telefono, collegato al programma che gira sul computer
   if(REMOTE) document.documentElement.classList.add('remote');
   var DOWN_MSG = REMOTE ? 'Il computer non risponde. Controlla che sia acceso, con il programma aperto, e che il telefono sia sulla sua stessa rete Wi-Fi.'
@@ -1392,6 +1418,23 @@ if(typeof module!=='undefined') module.exports = CV;
       sel.insertBefore(o, sel.children[1] || null); md = '__altro';
     }
     sel.value = md;
+  }
+  // ---- optional: un elenco da spuntare; scrive lui la riga di ricerca, come gli elenchi Marca e Modello ----
+  var EQ_ORDER = ['navi','pelle','tetto','apribile','gancio','sedilirisc','camera','cam360','sensori','parkassist','cruise','acc','carplay','android','led','xenon','clima','keyless','hud','cockpit',
+    'memoria','ventilati','massaggio','volante','portellone','audio','ambient','wireless','bsm','lane','pneumatiche','webasto','oscurati','sedilisport','cerchi'];
+  function fillEq(){
+    $('eqGrid').innerHTML = EQ_ORDER.filter(function(k){ return CV.EQUIP_NAME[k]; }).map(function(k){
+      var n = CV.EQUIP_NAME[k]; return '<label><input type="checkbox" data-eq="'+k+'">'+esc(n.charAt(0).toUpperCase()+n.slice(1))+'</label>'; }).join('');
+  }
+  function syncEq(){
+    var on = (crit.eq || []).filter(function(k){ return CV.EQUIP_NAME[k]; });
+    Array.prototype.forEach.call($('eqGrid').querySelectorAll('input[data-eq]'), function(i){ i.checked = on.indexOf(i.getAttribute('data-eq')) >= 0; });
+    $('eqSum').textContent = on.length ? 'Optional ('+on.length+'): '+on.map(function(k){ return CV.EQUIP_NAME[k]; }).join(', ') : 'Optional: nessuno scelto (clicca per scegliere)';
+    $('eqClear').style.display = on.length ? '' : 'none';
+  }
+  function eqChanged(list){
+    $('q').value = CV.critToText(Object.assign({}, crit, {eq:list}));
+    parseAndRender();
   }
   function pickChanged(which){
     syncQuery();
@@ -1914,8 +1957,12 @@ if(typeof module!=='undefined') module.exports = CV;
         var what = {}, where = {};
         all.forEach(function(r){ if(!(r.unk && r.unk.length)) return; r.unk.forEach(function(w){ what[w] = (what[w]||0)+1; }); where[r.site||'?'] = (where[r.site||'?']||0)+1; });
         var top = function(o, n){ var ks = Object.keys(o).sort(function(a,b){ return o[b]-o[a] || (a<b?-1:1); }); return ks.slice(0,n).map(function(k){ return k+' ('+o[k]+')'; }).join(', ')+(ks.length>n ? ' e altri' : ''); };
+        var wantEq0 = (scan.crit && scan.crit.eq) || [], nNo = 0, nQ = 0;
+        all.forEach(function(r){ if(!(r.unk && r.unk.length) || !r.eq || !wantEq0.length) return;
+          if(wantEq0.some(function(k){ return r.eq[k]===0; })) nNo++; else if(wantEq0.some(function(k){ return r.eq[k]===undefined; })) nQ++; });
+        var eqNote = (nNo || nQ) ? ' <span id="eqNote">Per gli optional: '+nNo+' con la scheda letta che non li nomina (di solito vuol dire che non ci sono), '+nQ+' da verificare aprendo l\'annuncio.</span>' : '';
         out += '<div class="todo" id="unkBox" style="margin:0 0 10px"><p><strong>'+(unk===1 ? 'Un altro annuncio corrisponde' : 'Altri '+unk+' annunci corrispondono')+'</strong> alla richiesta per tutto quello che la scheda riporta, ma '
-          + (unk===1 ? 'non dichiara' : 'non dichiarano')+': '+esc(top(what, 5))+'. Succede spesso con gli annunci tra privati. '+(unk===1 ? 'Arriva' : 'Arrivano')+' da: '+esc(top(where, 6))+'.'
+          + (unk===1 ? 'non dichiara' : 'non dichiarano')+': '+esc(top(what, 5))+'. Succede spesso con gli annunci tra privati. '+(unk===1 ? 'Arriva' : 'Arrivano')+' da: '+esc(top(where, 6))+'.'+eqNote
           + (d.det && d.det.left ? ' Per '+d.det.left+(d.det.left===1 ? ' annuncio' : ' annunci')+' non ho aperto la scheda: il limite è '+detailsOpt()+' per sito, e si alza in Opzioni.' : (detailsOpt() ? '' : ' L\'apertura delle schede è spenta: si accende in Opzioni.'))+'</p>'
           + '<div class="row"><button type="button" id="showUnkBtn">Mostrali in tabella</button></div></div>';
       }
@@ -1936,12 +1983,20 @@ if(typeof module!=='undefined') module.exports = CV;
             return u && /^https?:\/\//.test(u) ? '<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(nm)+'</a>' : esc(nm);
           }).join(', '));
           if(r.dmg) sub.push('<span class="flag">Incidentata o con danni dichiarati</span>');
-          if(r.unk && r.unk.length) sub.push('<span class="flag">Non indicato nell\'annuncio: '+esc(r.unk.join(', '))+'</span>');
+          var wantEq = (scan.crit && scan.crit.eq) || [], eqNames = {}, eqLine = '';
+          if(wantEq.length && r.eq){
+            eqLine = '<div class="eqrow">'+wantEq.map(function(k){ var v = r.eq[k], n = CV.EQUIP_NAME[k] || k; eqNames[n] = 1;
+              return v===1 || v===2 ? '<span class="eqc ok" title="'+(v===2 ? 'Lo ha filtrato il sito' : 'L\'annuncio lo dichiara')+'">✓ '+esc(n)+'</span>'
+                : (v===0 ? '<span class="eqc no" title="La scheda è stata letta: tra dotazioni e descrizione non c\'è">'+esc(n)+': non indicato</span>'
+                : '<span class="eqc q" title="La scheda non è stata letta: apri l\'annuncio per controllare">'+esc(n)+': da verificare</span>'); }).join('')+'</div>';
+          }
+          var unkRest = (r.unk || []).filter(function(w){ return !eqNames[w]; });
+          if(unkRest.length) sub.push('<span class="flag">Non indicato nell\'annuncio: '+esc(unkRest.join(', '))+'</span>');
           if(r.det && r.det.length) sub.push('<span class="det">Letto nella scheda: '+esc(r.det.join(', '))+'</span>');
           var choice = hid ? '<button type="button" class="mk" data-a="unhide" data-i="'+ri+'" title="Torna a mostrarlo nelle ricerche">Ripristina</button>'
             : '<button type="button" class="mk'+(fav?' on':'')+'" data-a="'+(fav?'unfav':'fav')+'" data-i="'+ri+'" title="'+(fav ? 'Segnato come interessante: clicca per togliere il segno' : 'Lo salva tra gli interessanti: lo ritrovi anche nelle prossime ricerche')+'">'+(fav?'★':'☆')+' Interessante</button>'
             + '<button type="button" class="mk" data-a="hide" data-i="'+ri+'" title="Non mostrarlo più: sparisce da questa ricerca e non torna nelle prossime">✕ Nascondi</button>';
-          return '<tr'+(hid?' class="hid"':'')+'>'+(photos ? photoCell(r, ri) : '')+'<td class="tt"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||'Annuncio')+'</a>'+(mixNew && r['new'] && !hid ? ' <span class="newb">nuovo</span>' : '')+(hid ? ' <span class="newb off">nascosto</span>' : '')+(sub.length ? '<div class="sub">'+sub.join(' · ')+'</div>' : '')+'<div class="mkr">'+choice+'</div></td>'
+          return '<tr'+(hid?' class="hid"':'')+'>'+(photos ? photoCell(r, ri) : '')+'<td class="tt"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||'Annuncio')+'</a>'+(mixNew && r['new'] && !hid ? ' <span class="newb">nuovo</span>' : '')+(hid ? ' <span class="newb off">nascosto</span>' : '')+(sub.length ? '<div class="sub">'+sub.join(' · ')+'</div>' : '')+eqLine+'<div class="mkr">'+choice+'</div></td>'
             + '<td class="num pr">'+fmt(r.price)+'</td><td class="num cp" data-u="km">'+fmt(r.km)+'</td><td class="num cp">'+(r.year||'')+'</td>'+(hasPw ? '<td class="num cp" data-u="CV">'+(r.power||'')+'</td>' : '')
             + '<td class="cp"'+(r.gsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.gsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(GEAR_TXT[r.gear]||'')+'</td><td class="cp"'+(r.fsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.fsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(FUEL_TXT[r.fuel]||'')+'</td><td class="cp">'+esc(r.country||'')+'</td><td class="cp">'+esc(r.site)+'</td></tr>';
         }).join('')
@@ -2033,12 +2088,19 @@ if(typeof module!=='undefined') module.exports = CV;
     if(crit.countries && crit.countries.length){  // "solo germania": i paesi seguono quello che e' scritto
       NAT.forEach(function(k){ active[k] = crit.countries.indexOf(k)>=0; }); autoCountries = true; renderCountries();
     } else if(autoCountries){ NAT.forEach(function(k){ active[k] = true; }); autoCountries = false; renderCountries(); }
-    critToFields(); syncPicker(); renderLinks();
+    critToFields(); syncPicker(); syncEq(); renderLinks();
   }
   function syncQuery(){ if($('q').value !== lastQ) parseAndRender(); }
-  fillMakes(); fillPicker(); renderCountries();
+  fillMakes(); fillPicker(); fillEq(); renderCountries();
   $('p_make').addEventListener('change', function(){ pickChanged('make'); });
   $('p_model').addEventListener('change', function(){ pickChanged('model'); });
+  $('eqGrid').addEventListener('change', function(e){
+    var k = e.target && e.target.getAttribute && e.target.getAttribute('data-eq'); if(!k) return;
+    syncQuery();
+    var list = (crit.eq || []).filter(function(x){ return x !== k; }); if(e.target.checked) list.push(k);
+    eqChanged(list);
+  });
+  $('eqClear').addEventListener('click', function(){ syncQuery(); eqChanged([]); });
   custom = store('cv_custom') || [];
   if(LOCAL){
     $('mode').textContent = REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'); $('mode').classList.add('on');

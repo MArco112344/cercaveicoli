@@ -52,6 +52,42 @@ SI AGGIORNA DA SOLO
   la password di quell'account puo' cambiare il programma su tutti i PC:
   tienila al sicuro e attiva la verifica in due passaggi su GitHub.
 
+OPTIONAL DEL VEICOLO (dalla versione 3.2)
+  Sotto Marca e Modello c'e' il riquadro "Optional": aprilo e spunta
+  quelli che l'auto deve avere (navigatore, interni in pelle, tetto
+  panoramico, gancio traino, sedili riscaldati, telecamera, cruise
+  control, fari LED... sono 35). Puoi anche scriverli nella riga di
+  ricerca, per esempio:
+      audi a4 sw automatico dal 2019 navigatore gancio traino
+  Le spunte e la riga vanno insieme: cambi una, cambia l'altra.
+  Come li controlla il programma:
+    - nel titolo dell'annuncio;
+    - nella scheda dell'annuncio (dotazioni e descrizione del venditore),
+      che apre quando il titolo non basta. Quante schede aprire per sito
+      si sceglie in Opzioni: piu' schede = piu' annunci controllati, ma
+      ricerca piu' lunga;
+    - su AutoScout24, per molti optional, e' il sito stesso a filtrare.
+  In tabella ogni annuncio ha un'etichetta per ogni optional chiesto:
+    "v navigatore"            l'annuncio lo dichiara;
+    "navigatore: non indicato"  la scheda e' stata letta e non lo nomina
+                              (di solito vuol dire che non c'e');
+    "navigatore: da verificare" la scheda non e' stata letta: apri
+                              l'annuncio per controllare.
+  Tra gli annunci verificati ci sono solo quelli con TUTTI gli optional
+  chiesti. Gli altri stanno tra gli incompleti ("Mostrali in tabella").
+  Il programma legge tedesco, francese, olandese, spagnolo, italiano e
+  inglese, e non si fa ingannare dalle scritte simili: "Lederlenkrad"
+  (volante in pelle) non e' "interni in pelle", "LED-Tagfahrlicht" (luci
+  diurne) non e' "fari LED", "Navi-Vorbereitung" non e' il navigatore,
+  "ohne AHK" vuol dire senza gancio.
+  Limiti da sapere:
+    - un venditore puo' non scrivere tutto: "non indicato" non e' una
+      certezza. Prima di scartare un'auto che ti interessa, chiedi.
+    - la scheda si legge su Kleinanzeigen, Marktplaats, 2dehands,
+      2ememain, Leboncoin e mobile.de (dove il sito lascia leggere).
+      Sugli altri siti conta il titolo, e il resto e' "da verificare".
+  Nel foglio per Excel l'ultima colonna riporta lo stato degli optional.
+
 USARLO DAL TELEFONO (dalla versione 3.1)
   Il programma resta sul computer: e' il computer che legge i siti. Il
   telefono fa da schermo: scrivi l'auto, premi Cerca e vedi gli annunci a
