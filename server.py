@@ -69,9 +69,9 @@ BOOT = secrets.token_hex(6)  # cambia a ogni avvio: la pagina se ne accorge e si
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_PAGES_PER_SCAN = 60
-VERSION = '3.3'
+VERSION = '3.4'
 # Lettura diretta: il programma si presenta con il proprio nome, senza fingersi un browser
-UA = "CercaveicoliImport/3.3 (ricerca auto avviata dall'utente; poche pagine per sito)"
+UA = "CercaveicoliImport/3.4 (ricerca auto avviata dall'utente; poche pagine per sito)"
 ROBOT_NAME = 'cercaveicoliimport'
 DIRECT_GAP = float(os.environ.get('CV_DIRECT_GAP') or 1.2)  # secondi tra due letture dello stesso sito
 TEST_ORIGIN = os.environ.get('CV_TEST_ORIGIN', '').rstrip('/')  # solo per le prove
@@ -1522,7 +1522,9 @@ IMG_LAZY = ('data-src', 'data-lazy-src', 'data-original', 'data-lazy', 'data-url
 IMG_KEYS = {'image', 'images', 'img', 'imgs', 'photo', 'photos', 'picture', 'pictures', 'thumbnail', 'thumbnails', 'thumb', 'cover', 'coverimage', 'mainimage', 'mainphoto',
             'imageurl', 'imageurls', 'pictureurl', 'photourl', 'thumbnailurl', 'gallery', 'media', 'medias', 'imagelist', 'fotos', 'foto', 'bilder', 'bild', 'mainpicture'}
 IMG_SIZE_RANK = (('medium', 0), ('mid', 0), ('normal', 0), ('large', 2), ('big', 2), ('full', 2), ('original', 2), ('zoom', 2), ('xl', 2), ('small', 3), ('thumb', 4), ('tiny', 4), ('xs', 4))  # 1 = senza misura
-MAX_PHOTOS = 6
+MAX_PHOTOS = 30    # foto per annuncio prese dall'elenco dei risultati
+PAGE_PHOTOS = 6    # quante viaggiano con i risultati: le altre si chiedono quando si aprono le foto
+GALLERY_MAX = 40   # foto per annuncio, al massimo
 
 
 def _img_url(u, base_url):
@@ -1650,7 +1652,7 @@ def _state_images(d, base_url, depth=0, out=None):
             if v.startswith(('http://', 'https://', '//')) or (v.startswith('/') and IMG_EXT.search(v)):
                 add(v)
         elif isinstance(v, list) and lv < 3:
-            for x in v[:12]:
+            for x in v[:MAX_PHOTOS + 10]:
                 take(x, lv + 1)
         elif isinstance(v, dict) and lv < 3:
             ranked = []
@@ -2904,7 +2906,8 @@ DETAIL_FEAT_CLASSES = {'checktag'}              # Kleinanzeigen: le dotazioni sp
 # altre zone con dotazioni e descrizione: servono solo a riconoscere gli optional, non toccano gli altri dati della scheda
 DETAIL_EQ_CLASSES = {'Description-module-description': 'eqd', 'CarAttributes-module-root': 'eqf'}  # Marktplaats, 2dehands, 2ememain
 DETAIL_EQ_MARKS = {'adview_description_container': 'eqd', 'criteria_container': 'eqf',           # Leboncoin (data-qa-id)
-                   'vip-vehicle-description-text': 'eqd', 'vip-features': 'eqf'}                  # mobile.de (data-testid)
+                   'vip-vehicle-description-text': 'eqd', 'vip-features': 'eqf',                  # mobile.de (data-testid)
+                   'thumbnail-gallery': 'gal'}                                                     # mobile.de: le miniature della galleria dell'annuncio
 DETAIL_EQ_IDS = {'viewad-details': 'eqf', 'car-attributes-root': 'eqf'}                           # Kleinanzeigen (elenco dei dati), Marktplaats e 2dehands
 DETAIL_SELLER_LINES = {'privater nutzer': 'Privato', 'gewerblicher nutzer': 'Concessionario'}  # Kleinanzeigen, nel riquadro del venditore
 DETAIL_UNITS = re.compile(r'^(?:ps|cv|ch|kw|pk|hp|km)\b', re.I)
@@ -2918,7 +2921,8 @@ class _DetailDoc(HTMLParser):
     def __init__(self):
         HTMLParser.__init__(self, convert_charrefs=True)
         self.chunks, self.h1, self.title, self.price = [], [], [], None
-        self.zones = {'desc': [], 'feat': [], 'eqd': [], 'eqf': []}
+        self.zones = {'desc': [], 'feat': [], 'eqd': [], 'eqf': [], 'gal': []}
+        self.gal, self.og = [], []  # foto dentro la galleria dell'annuncio (dove si sa qual e'), e la foto di anteprima della pagina
         self._skip = self._h1 = self._title = 0
         self._zone = []  # [nome, tag, quante volte quel tag e' aperto dentro la zona]
 
@@ -2927,12 +2931,22 @@ class _DetailDoc(HTMLParser):
             self._skip += 1
             return
         if self._skip:
+            if tag in ('img', 'source') and len(self.gal) < 200 and any(z[0] == 'gal' for z in self._zone):
+                raw = _img_attr(tag, dict((k.lower(), v or '') for k, v in attrs))
+                if raw:
+                    self.gal.append(raw)
             return
         a = dict((k, v or '') for k, v in attrs)
         if tag == 'meta':
             if a.get('itemprop', '').lower() == 'price' or a.get('property', '').lower() in ('product:price:amount', 'og:price:amount'):
                 self.price = self.price or a.get('content')
+            elif a.get('property', '').lower() in ('og:image', 'og:image:url', 'og:image:secure_url') and a.get('content') and len(self.og) < 5:
+                self.og.append(a['content'])
             return
+        if tag in ('img', 'source') and len(self.gal) < 200 and any(z[0] == 'gal' for z in self._zone):
+            raw = _img_attr(tag, dict((k.lower(), v) for k, v in a.items()))
+            if raw:
+                self.gal.append(raw)
         if tag in VOID_TAGS:
             return
         if tag == 'h1':
@@ -3213,7 +3227,90 @@ def read_detail(html, url, item, trims=()):
         if trims:  # allestimenti e frasi richieste: nelle stesse zone, piu' il titolo della scheda
             src = eqtext + ' | ' + _plain(' '.join(doc.h1))
             info['w'] = dict((k, 1 if trim_has(k, src) else 0) for k in trims)
+    ph = detail_photos(html, url, doc, item.get('title') or '')
+    if ph:
+        info['ph'] = ph  # non resta tra i dati della scheda: chi chiama le mette nella memoria delle foto
     return info, ''  # anche vuoto: e' la scheda giusta, ma non dice nulla in piu'
+
+
+def _photo_key(u):
+    p = urlparse(u)
+    return (p.netloc.lower().replace('www.', '') + re.sub(r'/+$', '', p.path)).lower()
+
+
+def _ld_image_urls(v, depth=0):
+    out = []
+    if isinstance(v, str):
+        out.append(v)
+    elif isinstance(v, list) and depth < 3:
+        for x in v[:80]:
+            out += _ld_image_urls(x, depth + 1)
+    elif isinstance(v, dict):
+        for k in ('contentUrl', 'url'):
+            if isinstance(v.get(k), str):
+                out.append(v[k])
+                break
+    return out
+
+
+def detail_photos(html, url, doc, title=''):
+    """Le foto di un annuncio dalla sua scheda. Solo quelle che la pagina attribuisce a QUESTO annuncio: l'elenco di immagini del
+    veicolo nei dati strutturati, le immagini dei dati strutturati che portano il suo titolo, la galleria dove si sa qual e'.
+    Le schede elencano anche altri annunci, con le loro foto: quelle non devono entrare."""
+    found, seen = [], set()
+
+    def add(u):
+        u = _img_url(u, url)
+        if not u or len(found) >= GALLERY_MAX:
+            return
+        k = _photo_key(u)
+        if k in seen or IMG_BAD.search(urlparse(u).path.lower()):
+            return
+        seen.add(k)
+        found.append(u)
+    vehicles, images = [], []
+
+    def walk(n, depth=0):
+        if depth > 10:
+            return
+        if isinstance(n, list):
+            for x in n:
+                walk(x, depth + 1)
+        elif isinstance(n, dict):
+            types = n.get('@type')
+            types = [str(t).lower() for t in (types if isinstance(types, list) else [types]) if t]
+            if 'imageobject' in types:
+                images.append(n)
+                return
+            if any(t in LD_TYPES for t in types) and n.get('image'):
+                vehicles.append(n)
+            for k, v in n.items():
+                if k != 'image' and isinstance(v, (dict, list)):
+                    walk(v, depth + 1)
+    for body in LD_RE.findall(html):
+        try:
+            walk(json.loads(body.strip()))
+        except ValueError:
+            continue
+    names = set(x for x in (_compact(title), _compact(' '.join(doc.h1))) if len(x) >= 6)
+
+    def same(t):
+        t = _compact(t or '')
+        return bool(t) and any(t == n or (len(t) >= 12 and len(n) >= 12 and (t in n or n in t)) for n in names)
+    mine = [v for v in vehicles if same(v.get('name'))] if len(vehicles) > 1 else vehicles
+    if len(mine) == 1:
+        for u in _ld_image_urls(mine[0].get('image')):
+            add(u)
+    for im in images:
+        if same(im.get('title') or im.get('name') or im.get('caption')):
+            for u in _ld_image_urls(im):
+                add(u)
+    for u in doc.gal:
+        add(u)
+    if not found:
+        for u in doc.og[:1]:
+            add(u)
+    return found
 
 
 # ---- schede gia' lette: restano su questo computer, cosi' la stessa scheda non si riapre a ogni ricerca ----
@@ -3259,6 +3356,110 @@ def details_flush():
             DETAILS['data'] = d
         save_json(DETAILS_PATH, d)
         DETAILS['dirty'] = False
+
+
+PHOTOS_PATH = os.path.join(data_dir(), 'foto.json')
+PHOTOS = {'data': None, 'dirty': False}
+PHOTOS_KEEP = 1500
+PHOTO_LOCK = threading.Lock()
+
+
+def _photos():
+    with DETAILS_LOCK:
+        if PHOTOS['data'] is None:
+            d = load_json(PHOTOS_PATH, {})
+            PHOTOS['data'] = d if isinstance(d, dict) else {}
+        return PHOTOS['data']
+
+
+def photos_cached(key):
+    """Le foto gia' lette dalla scheda di quell'annuncio (anche nessuna), oppure None se la scheda non e' stata guardata."""
+    with DETAILS_LOCK:
+        e = _photos().get(key)
+        if isinstance(e, dict) and isinstance(e.get('p'), list) and time.time() - (e.get('t') or 0) < DETAILS_DAYS * 86400:
+            return [u for u in e['p'] if isinstance(u, str)]
+    return None
+
+
+def photos_remember(key, urls):
+    with DETAILS_LOCK:
+        _photos()[key] = {'t': int(time.time()), 'p': list(urls or [])[:GALLERY_MAX]}
+        PHOTOS['dirty'] = True
+
+
+def photos_flush():
+    with DETAILS_LOCK:
+        d = PHOTOS['data']
+        if d is None or not PHOTOS['dirty']:
+            return
+        if len(d) > PHOTOS_KEEP:
+            d = dict(sorted(d.items(), key=lambda kv: (kv[1] or {}).get('t') or 0)[-int(PHOTOS_KEEP * 0.8):])
+            PHOTOS['data'] = d
+        save_json(PHOTOS_PATH, d)
+        PHOTOS['dirty'] = False
+
+
+def merge_photos(first, second):
+    """Due elenchi di foto dello stesso annuncio in uno solo, senza ripetere la stessa foto in due misure."""
+    out, seen = [], set()
+    for u in list(first or []) + list(second or []):
+        k = _photo_key(u) if isinstance(u, str) else ''
+        if k and k not in seen and len(out) < GALLERY_MAX:
+            seen.add(k)
+            out.append(u)
+    return out
+
+
+def job_photos(job, k):
+    """Tutte le foto di un annuncio della ricerca, quando l'utente apre le sue foto: quelle dell'elenco, quelle delle schede gia' lette e,
+    se sono poche, quelle della sua scheda, aperta adesso con la lettura diretta (una richiesta, solo dove le regole del sito la ammettono)."""
+    with JOBS_LOCK:
+        item = next((r for r in (job.get('results') or []) if r.get('k') == k), None)
+        if item is None:
+            return {'imgs': [], 'why': 'assente'}
+        pics = job.setdefault('pics', {})
+        known = list(pics.get(k) or item.get('imgs') or ([item['img']] if item.get('img') else []))
+        done = job.setdefault('picdone', {}).get(k)
+        snap = dict(item)
+    url = snap.get('url') or ''
+    if done is not None or len(known) >= 8 or not url.startswith('http'):
+        return {'imgs': known[:GALLERY_MAX], 'why': done or ''}
+    key, host, why = mark_key(url), _host(url), ''
+    with PHOTO_LOCK:
+        full = photos_cached(key)
+        if full is None:
+            with DETAILS_LOCK:
+                off = DETAIL_OFF.get((host, 'diretta'), 0) > time.time()
+            if off:
+                why = 'chiuso'
+            else:
+                st, html, final = fetch_direct(url, http.cookiejar.CookieJar(), job.setdefault('net', {}))
+                if st == 'ok':
+                    page = html[-1] if isinstance(html, list) else html
+                    info, bad = read_detail(page, final or url, snap)
+                    if info is None:
+                        why = 'altra'
+                    else:
+                        full = info.pop('ph', None) or []
+                        photos_remember(key, full)
+                        old = detail_cached(key)
+                        if old is None or old.get('eqv') != EQUIP_VERSION:
+                            detail_remember(key, info)  # la scheda e' stata letta: vale anche per le prossime ricerche
+                else:
+                    why = st if st in ('regole', 'bloccato', 'assente') else 'errore'
+                    if st in ('regole', 'bloccato'):
+                        with DETAILS_LOCK:
+                            DETAIL_OFF[(host, 'diretta')] = time.time() + DETAIL_OFF_SECONDS
+        merged = merge_photos(full, known)
+        with JOBS_LOCK:
+            if len(merged) > len(known):
+                pics[k] = merged
+                item['nimg'] = len(merged)
+            if why != 'errore':  # un errore di rete non chiude la porta: alla prossima apertura si riprova
+                job['picdone'][k] = why
+        photos_flush()
+        details_flush()
+    return {'imgs': merged, 'why': why}
 
 
 def detail_host_ok(url):
@@ -3345,6 +3546,7 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
                     info, why = read_detail(page, final or x['url'], raw[url_key(x['url'])], want_tr)
                     _diag(job, task, x['url'], 200, page, 'scheda: ' + ('letta' if info else why))
                     if info is not None:  # e' la scheda di questo annuncio (anche se non aggiunge nulla): la strada funziona
+                        photos_remember(key, info.pop('ph', None) or [])
                         fails[name] = 0
                         old = detail_cached(key)
                         if old and old.get('w') and info.get('eqn'):  # quello che si sapeva degli altri allestimenti resta
@@ -3371,7 +3573,12 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
             info = part
         if not info:
             continue
-        res, dropped = _judge_items(task, crit, [_merge_detail(raw[url_key(x['url'])], info)])
+        merged = _merge_detail(raw[url_key(x['url'])], info)
+        full = photos_cached(key)
+        if full and len(full) > len(merged.get('imgs') or []):  # la scheda ha piu' foto dell'elenco
+            full = merge_photos(full, merged.get('imgs') or ([merged['img']] if merged.get('img') else []))
+            merged['img'], merged['imgs'] = full[0], full
+        res, dropped = _judge_items(task, crit, [merged])
         if not res:
             swap[id(x)] = None
             stats['drop'] += 1
@@ -3382,7 +3589,7 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
             y['det'] = got
             swap[id(x)] = y
             stats['done'] += 1
-        elif (y.get('eq') or {}) != (x.get('eq') or {}) or (y.get('tr') or {}) != (x.get('tr') or {}):
+        elif (y.get('eq') or {}) != (x.get('eq') or {}) or (y.get('tr') or {}) != (x.get('tr') or {}) or len(y.get('imgs') or []) > len(x.get('imgs') or []):
             swap[id(x)] = y  # nulla di nuovo trovato, ma ora si sa che la scheda non nomina quell'optional
     out = [swap.get(id(x), x) for x in kept]
     with JOBS_LOCK:
@@ -3838,6 +4045,12 @@ def _add_results(job, items):
             continue
         keys.add(k)
         x['k'] = mark_key(x['url'])
+        full = [u for u in (x.get('imgs') or ([x['img']] if x.get('img') else [])) if isinstance(u, str)]
+        if full:
+            x['nimg'] = len(full)
+            if len(full) > PAGE_PHOTOS:
+                job.setdefault('pics', {})[x['k']] = full
+                x['imgs'] = full[:PAGE_PHOTOS]
         car = car_sig(x)
         if car:
             x['sg'] = car
@@ -3874,8 +4087,12 @@ def _add_results(job, items):
                     first[f] = x[f]
             if first.get('iva') is None and x.get('iva') is not None:
                 first['iva'] = x['iva']
-            if not first.get('img') and x.get('img'):
-                first['img'], first['imgs'] = x['img'], x.get('imgs') or [x['img']]
+            xfull = (job.get('pics') or {}).pop(x.get('k'), None) or [u for u in (x.get('imgs') or ([x['img']] if x.get('img') else [])) if isinstance(u, str)]
+            ffull = (job.get('pics') or {}).get(first.get('k')) or first.get('imgs') or ([first['img']] if first.get('img') else [])
+            if len(xfull) > len(ffull):  # la stessa auto su un altro sito, con piu' foto: valgono quelle
+                first['img'], first['imgs'], first['nimg'] = xfull[0], xfull[:PAGE_PHOTOS], len(xfull)
+                if first.get('k'):
+                    job.setdefault('pics', {})[first['k']] = xfull
             continue
         if x.get('km') is not None:
             twins.setdefault(sig, x)
@@ -4027,6 +4244,7 @@ def run_job(job_id, payload):
         job['done'] = True
     marks_flush()
     details_flush()
+    photos_flush()
 
 
 def browser_worker(job, crit, bq, bd_after=None):
@@ -4143,6 +4361,7 @@ def retry_job(job_id):
                 job['done'] = True
             marks_flush()
             details_flush()
+            photos_flush()
     threading.Thread(target=run, daemon=True).start()
     return len(todo)
 
@@ -5010,6 +5229,11 @@ class Handler(BaseHTTPRequestHandler):
                      for s in data[:200] if isinstance(s, dict)]
             save_json(SITES_PATH, clean)
             return self._send(200, clean)
+        if u.path == '/api/photos':
+            job = JOBS.get(str((data or {}).get('job') or '')) if isinstance(data, dict) else None
+            if not job:
+                return self._send(404, {'error': 'Scansione non trovata.'})
+            return self._send(200, job_photos(job, str(data.get('k') or '')))
         if u.path == '/api/marks':
             try:
                 return self._send(200, marks_op(data))
@@ -5271,7 +5495,7 @@ class PhoneHandler(Handler):
     """Richieste dal telefono. Tutto e' vietato, tranne quello che serve a cercare."""
     remote = True
     GET_OK = ('/api/status', '/api/marks', '/api/export', '/api/sites')
-    POST_OK = ('/api/marks', '/api/scan')
+    POST_OK = ('/api/marks', '/api/scan', '/api/photos')
 
     def _client_ok(self):
         return private_ip(self.client_address[0])

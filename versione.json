@@ -1,18 +1,18 @@
 {
- "version": "3.3",
- "note": "allestimento (AMG Line, S line, M Sport...) cercato anche nella scheda dell'annuncio, non solo nel titolo",
+ "version": "3.4",
+ "note": "tutte le foto dell'annuncio (fino a 40) senza aprire il sito; indirizzi di ParuVendu e L'argus corretti per Mercedes",
  "files": {
   "server.py": {
-   "sha256": "c6505d9b51e4f8f23fcd08b08d608b197d37c9cdf01a373655b992644da714e9",
-   "size": 283326
+   "sha256": "d3bc19c22f449d53bceb70762c4ee0de8cb05ed5d1fbfeeb2f856b3af4032574",
+   "size": 293420
   },
   "index.html": {
-   "sha256": "a81d4dbabd138ece842e7710be510c7669566c937a8cafbdaf15ecfe152b8ea8",
-   "size": 185075
+   "sha256": "87edf2b27b7738db71ae355bca6c2855b904d10ecb622bd185bb42ada0c64d57",
+   "size": 190596
   },
   "LEGGIMI.txt": {
-   "sha256": "bafd437237565b9d60c7257fadd845797ed22353a94c9598e4a1fdb5ae5254ba",
-   "size": 25071
+   "sha256": "9e11bae0186f371c295b390982a146e2dda022dc5b2a95197734950c2c84a9a9",
+   "size": 26134
   },
   "cacert.pem": {
    "sha256": "d87887200c9a705dccc937b9b83b5e67e47024c4a4b7f9dd15700c72e0f55453",

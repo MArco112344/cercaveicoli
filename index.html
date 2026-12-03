@@ -116,6 +116,14 @@ td.ph,th.ph{width:96px;padding:6px 0 6px 8px;cursor:default}
 #phBox .bar button,#phBox .bar a{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:7px 14px;font-size:14px;cursor:pointer;text-decoration:none}
 #phBox .bar button:disabled{opacity:.35;cursor:default}
 #phBox .ttl{color:#fff;font-size:15px;margin-bottom:10px;max-width:94vw;text-align:center}
+#phBox #phBig{max-height:62vh;touch-action:pan-y}
+#phMore{color:#cfd6d2;font-size:13px;margin-top:8px;min-height:18px;text-align:center;max-width:94vw}
+#phThumbs{display:flex;gap:6px;overflow-x:auto;max-width:94vw;margin-top:8px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+#phThumbs button{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:5px;background:none;cursor:pointer;line-height:0}
+#phThumbs button.on{border-color:#fff}
+#phThumbs img{width:76px;height:57px;max-width:none;max-height:none;object-fit:cover;border-radius:3px}
+.phb.phq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);border:1px dashed var(--line);background:none;min-height:60px;width:100%;cursor:pointer;border-radius:6px}
+.phb.phq .cnt{position:static;background:none;color:var(--accent);font-weight:600;padding:0}
 td a{color:var(--accent);font-weight:500;overflow-wrap:anywhere}
 #scanOut ul a{color:var(--accent)}
 .progress{display:flex;flex-wrap:wrap;gap:6px}
@@ -1015,9 +1023,9 @@ var CV = (function(){
     {n:'AutoScout24', d:'autoscout24.fr', c:'FR', t:'Portale', k:'as24', cy:'F'},
     {n:'Le Parking', d:'leparking.fr', c:'FR', t:'Aggregatore', k:'path', tpl:['https://www.leparking.fr/voiture-occasion/{mk}-{md}.html','https://www.leparking.fr/voiture-occasion/{mk}.html'], mk:{'mercedes-benz':'mercedes'}, v:1},
     {n:'Aramisauto', d:'aramisauto.com', c:'FR', t:'Rivenditore', k:'path', tpl:['https://www.aramisauto.com/voitures/occasion/{mk}/{md}/','https://www.aramisauto.com/voitures/occasion/{mk}/'], mk:{'mercedes-benz':'mercedes'}, pageParam:'page', v:1},
-    {n:'ParuVendu', d:'paruvendu.fr', c:'FR', t:'Annunci tra privati', k:'path', tpl:['https://www.paruvendu.fr/a/voiture-occasion/{mk}/{md}/','https://www.paruvendu.fr/a/voiture-occasion/{mk}/'], pageParam:'p',
+    {n:'ParuVendu', d:'paruvendu.fr', c:'FR', t:'Annunci tra privati', k:'path', tpl:['https://www.paruvendu.fr/a/voiture-occasion/{mk}/{md}/','https://www.paruvendu.fr/a/voiture-occasion/{mk}/'], mk:{'mercedes-benz':'mercedes'}, pageParam:'p',
       q:{pmin:'px0', pmax:'px1', ymin:'a0', ymax:'a1', kmin:'km0', kmax:'km1', fix:'tri=prix&ord=asc'}, v:1, st:1},
-    {n:"L'argus", d:'largus.fr', c:'FR', t:'Portale', k:'path', tpl:['https://occasion.largus.fr/auto/{mk}/{md}/','https://occasion.largus.fr/auto/{mk}/'], mk:{'mercedes-benz':'mercedes'},
+    {n:"L'argus", d:'largus.fr', c:'FR', t:'Portale', k:'path', tpl:['https://occasion.largus.fr/auto/{mk}/{md}/','https://occasion.largus.fr/auto/{mk}/'],
       q:{ymin:'year_min', ymax:'year_max', kmin:'mileage_min', kmax:'mileage_max', diesel:['energy','diesel'], fix:'sort=price_asc'}, pageParam:'currentpage', v:1, st:1},
     {n:'Ouest-France Auto', d:'ouestfrance-auto.com', c:'FR', t:'Portale'},
     {n:'AutoUncle', d:'autouncle.fr', c:'FR', t:'Aggregatore', k:'uncle', base:'https://www.autouncle.fr/fr/voitures-occasion/'},
@@ -1304,7 +1312,7 @@ if(typeof module!=='undefined') module.exports = CV;
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
   function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
-  var PAGE_V = '3.3';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
+  var PAGE_V = '3.4';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
   var REMOTE = !!(LOCAL && LOCAL.phone);  // la pagina e' aperta dal telefono, collegato al programma che gira sul computer
   if(REMOTE) document.documentElement.classList.add('remote');
   var DOWN_MSG = REMOTE ? 'Il computer non risponde. Controlla che sia acceso, con il programma aperto, e che il telefono sia sulla sua stessa rete Wi-Fi.'
@@ -1727,7 +1735,11 @@ if(typeof module!=='undefined') module.exports = CV;
       + '<p class="hint" style="margin-top:6px">Funziona solo quando telefono e computer sono sulla stessa rete. Attivalo sulla rete di casa o dell\'ufficio, non su un Wi-Fi pubblico. '+(far.length ? '' : 'Per usarlo da fuori (casa, viaggio) serve un collegamento sicuro tra telefono e computer: è spiegato nel file LEGGIMI.')+'</p>';
   }
   function hasKey(){ var s = LOCAL.status || {}; return !!(s.hasKey && s.zone); }
-  function detailsOpt(){ return $('scanDetails') ? +$('scanDetails').value : 10; }
+  function detailsOpt(){
+    var v = $('scanDetails') ? +$('scanDetails').value : 10, c = scan.crit || crit, saved = store('cv_details');
+    if(v && (saved === null || saved === undefined) && c && ((c.eq && c.eq.length) || (c.trim && c.trim.length))) v = Math.max(v, 30);
+    return v;
+  }
   function useBDOpt(){ return hasKey() && !!$('useBD') && $('useBD').checked; }
   function activeList(){ return Object.keys(active).filter(function(k){ return active[k]; }); }
   function useBrowser(){ return $('useBrowser') ? $('useBrowser').checked : true; }
@@ -2070,9 +2082,11 @@ if(typeof module!=='undefined') module.exports = CV;
   function bigger(u){ return /autoscout24\.net\//.test(u) ? u.replace(/\/\d{2,4}x\d{2,4}\.(webp|jpg)$/, '/800x600.$1') : u; }
   function photoCell(r, i){
     var a = rowPhotos(r);
-    if(!a.length) return '<td class="ph"><div class="phnone">'+(r.img ? 'foto non disponibile' : 'senza foto in elenco')+'</div></td>';
+    var n = Math.max(a.length, +r.nimg || 0);
+    if(!a.length) return '<td class="ph">'+(LOCAL && r.k ? '<button type="button" class="phb phq" data-i="'+i+'">'+(r.img ? 'foto non disponibile' : 'senza foto in elenco')+'<span class="cnt">cerca le foto</span></button>'
+      : '<div class="phnone">'+(r.img ? 'foto non disponibile' : 'senza foto in elenco')+'</div>')+'</td>';
     return '<td class="ph"><button type="button" class="phb" data-i="'+i+'" aria-label="Apri le foto di '+esc(r.title||'questo annuncio')+'"><img src="'+esc(a[0])+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
-      + (a.length > 1 ? '<span class="cnt">'+a.length+' foto</span>' : '')+'</button></td>';
+      + (n > 1 ? '<span class="cnt">'+n+' foto</span>' : '')+'</button></td>';
   }
   var box = {list:[], i:0, row:null};
   function showBig(){
@@ -2082,26 +2096,86 @@ if(typeof module!=='undefined') module.exports = CV;
     $('phPos').textContent = box.list.length > 1 ? (box.i+1)+' di '+box.list.length : '';
     $('phPrev').disabled = box.i <= 0; $('phNext').disabled = box.i >= box.list.length-1;
     $('phPrev').style.display = $('phNext').style.display = box.list.length > 1 ? '' : 'none';
+    markThumb();
+    var nx = box.list[box.i+1];
+    if(nx){ var pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.src = bigger(nx); }  // la prossima e' gia' pronta quando la chiedi
+  }
+  // la stessa foto in piccolo, dove il sito la da' (Kleinanzeigen): 40 miniature non devono pesare come 40 foto grandi
+  function smaller(u){ return /img\.kleinanzeigen\.de\//.test(u) ? u.replace(/([?&]rule=)\$_\d+\.(?:JPG|AUTO|PNG)/i, '$1$_2.AUTO') : u; }
+  function drawThumbs(){
+    var t = $('phThumbs'); if(!t) return;
+    t.innerHTML = box.list.length > 1 ? box.list.map(function(u, i){ return '<button type="button" data-n="'+i+'" aria-label="Foto '+(i+1)+'"><img src="'+esc(smaller(u))+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>'; }).join('') : '';
+    markThumb();
+  }
+  function markThumb(){
+    var bs = $('phThumbs') ? $('phThumbs').children : [];
+    for(var i=0;i<bs.length;i++) bs[i].className = i===box.i ? 'on' : '';
+    if(bs[box.i] && bs[box.i].scrollIntoView) bs[box.i].scrollIntoView({block:'nearest', inline:'nearest'});
+  }
+  // tutte le foto dell'annuncio: il programma ha quelle dell'elenco e delle schede gia' lette; se sono poche apre la scheda (una richiesta)
+  function applyPhotos(r, d){
+    var list = ((d && d.imgs) || []).filter(okImg);
+    if(list.length > rowPhotos(r).length){ r.imgs = list; r.nimg = list.length; return true; }
+    return false;
+  }
+  function badge(r){
+    var i = scan.rows ? scan.rows.indexOf(r) : -1, b = i >= 0 ? document.querySelector('.phb[data-i="'+i+'"]') : null;
+    if(!b || !rowPhotos(r).length) return;
+    if(b.classList.contains('phq')){ scan.html = ''; renderScan(); return; }  // prima non aveva foto: la riga va ridisegnata
+    var c = b.querySelector('.cnt'); if(!c){ c = document.createElement('span'); c.className = 'cnt'; b.appendChild(c); }
+    c.textContent = rowPhotos(r).length+' foto';
+  }
+  function setMore(r, d){
+    var cur = box.list[box.i], moved = box.i > 0;
+    if(applyPhotos(r, d)){
+      box.list = rowPhotos(r); var j = box.list.indexOf(cur); box.i = moved && j >= 0 ? j : 0;  // chi non ha ancora sfogliato riparte dalla prima foto della galleria
+      showBig(); drawThumbs(); badge(r);
+    }
+    var why = (d && d.why) || '';
+    $('phMore').textContent = box.list.length > 1 ? '' : (why === 'regole' || why === 'bloccato' || why === 'chiuso' ? 'Questo sito non lascia leggere le altre foto da qui: apri l\'annuncio.'
+      : why === 'assente' ? 'L\'annuncio non è più sul sito.' : why === 'errore' ? 'Non sono riuscito a leggere le altre foto: riprova tra poco.' : (box.list.length ? '' : 'Nessuna foto trovata per questo annuncio.'));
+  }
+  function loadMore(r){
+    var m = $('phMore'); if(!m) return;
+    m.textContent = '';
+    if(!LOCAL || !r.k || !scan.job) return;
+    if(r._ph){ setMore(r, r._ph); return; }
+    m.textContent = 'Cerco le altre foto dell\'annuncio…';
+    api('/api/photos', {job:scan.job, k:r.k}).then(function(d){
+      if(!d || d.why !== 'errore') r._ph = d || {};
+      if(box.row === r && $('phBox').classList.contains('on')) setMore(r, d || {}); else if(applyPhotos(r, d)) badge(r);
+    }, function(){ if(box.row === r) m.textContent = ''; });
   }
   function openBox(r){
-    var a = rowPhotos(r); if(!a.length) return;
+    var a = rowPhotos(r); if(!a.length && !(LOCAL && r.k && scan.job)) return;
     box = {list:a, i:0, row:r};
     $('phTtl').textContent = (r.title||'Annuncio')+(r.price ? ' · '+fmt(r.price)+' €' : '');
     $('phOpen').setAttribute('href', /^https?:\/\//i.test(r.url||'') ? r.url : '#');
     $('phTip').style.display = 'none';
-    $('phBox').classList.add('on'); showBig(); $('phClose').focus();
+    $('phBox').classList.add('on');
+    if(a.length) showBig(); else { $('phBig').removeAttribute('src'); $('phPos').textContent = ''; $('phPrev').style.display = $('phNext').style.display = 'none'; }
+    drawThumbs(); loadMore(r); $('phClose').focus();
   }
-  function closeBox(){ $('phBox').classList.remove('on'); $('phBig').removeAttribute('src'); }
+  function closeBox(){ $('phBox').classList.remove('on'); $('phBig').removeAttribute('src'); if($('phThumbs')) $('phThumbs').innerHTML = ''; }
   function stepBox(d){ var n = box.i + d; if(n >= 0 && n < box.list.length){ box.i = n; showBig(); } }
   document.addEventListener('DOMContentLoaded', function(){  // i riquadri delle foto stanno in fondo alla pagina, dopo questo programma
     if(!$('phBox')) return;
     document.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('.phb');
       if(b && scan.rows){ var r = scan.rows[+b.getAttribute('data-i')]; if(r) openBox(r); return; }
+      var tb = e.target.closest && e.target.closest('#phThumbs button');
+      if(tb){ box.i = +tb.getAttribute('data-n') || 0; showBig(); return; }
       if(e.target === $('phBox') || e.target.id === 'phClose') closeBox();
       else if(e.target.id === 'phPrev') stepBox(-1);
       else if(e.target.id === 'phNext') stepBox(1);
     });
+    var swipeX = null;  // sul telefono le foto si scorrono col dito
+    $('phBig').addEventListener('touchstart', function(e){ swipeX = e.touches && e.touches.length === 1 ? e.touches[0].clientX : null; }, {passive:true});
+    $('phBig').addEventListener('touchend', function(e){
+      if(swipeX === null || !e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - swipeX; swipeX = null;
+      if(Math.abs(dx) > 40) stepBox(dx < 0 ? 1 : -1);
+    }, {passive:true});
     document.addEventListener('keydown', function(e){
       if(!$('phBox').classList.contains('on')) return;
       if(e.key === 'Escape') closeBox(); else if(e.key === 'ArrowLeft') stepBox(-1); else if(e.key === 'ArrowRight') stepBox(1);
@@ -2189,7 +2263,7 @@ if(typeof module!=='undefined') module.exports = CV;
 })();
 </script>
 <div id="phTip" aria-hidden="true"><img alt=""></div>
-<div id="phBox" role="dialog" aria-modal="true" aria-label="Foto dell'annuncio"><div class="ttl" id="phTtl"></div><img id="phBig" alt="">
+<div id="phBox" role="dialog" aria-modal="true" aria-label="Foto dell'annuncio"><div class="ttl" id="phTtl"></div><img id="phBig" alt=""><div id="phMore" aria-live="polite"></div><div id="phThumbs"></div>
   <div class="bar"><button type="button" id="phPrev">&larr; Precedente</button><span id="phPos"></span><button type="button" id="phNext">Successiva &rarr;</button>
   <a id="phOpen" href="#" target="_blank" rel="noopener noreferrer">Apri l'annuncio</a><button type="button" id="phClose">Chiudi (Esc)</button></div></div>
 </body>

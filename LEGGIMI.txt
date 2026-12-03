@@ -179,6 +179,22 @@ LE FOTO DEGLI ANNUNCI
   che quel sito, nella pagina dei risultati, la foto non la mette (per
   esempio Renew); "foto non disponibile" che il sito non l'ha lasciata
   caricare. Si possono togliere in "Opzioni".
+  TUTTE LE FOTO, SENZA APRIRE IL SITO (dalla versione 3.4)
+  Con un clic sulla foto si apre il riquadro delle foto, e il programma
+  va a prendere tutte quelle dell'annuncio, fino a 40 (prima erano 6, e
+  su molti siti una sola):
+    - se il sito le mette gia' nella pagina dei risultati, arrivano subito;
+    - se l'elenco ne da' poche (Kleinanzeigen, Marktplaats, 2dehands...),
+      il programma apre la scheda di QUELL'annuncio e legge la galleria.
+      E' una sola richiesta, fatta solo quando apri le foto, e solo dove
+      le regole del sito lo permettono. Non usa mai Bright Data.
+  Sotto la foto grande ci sono le miniature: un clic e ci vai. Si scorre
+  con le frecce della tastiera o, sul telefono, col dito. In tabella
+  accanto alla foto compare quante sono ("14 foto"). Dove l'elenco non ha
+  foto c'e' "cerca le foto". Se un sito non lascia leggere la scheda, il
+  riquadro lo dice e resta "Apri l'annuncio".
+  Le foto delle schede che il programma apre da solo durante la ricerca
+  (cambio mancante, optional, allestimento) restano gia' pronte.
 
 COME SI USA: UN SOLO TASTO
   Scrivi l'auto in una riga e premi Cerca (o Invio). Per esempio:
