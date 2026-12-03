@@ -1,18 +1,18 @@
 {
- "version": "3.4",
- "note": "tutte le foto dell'annuncio (fino a 40) senza aprire il sito; indirizzi di ParuVendu e L'argus corretti per Mercedes",
+ "version": "3.5",
+ "note": "versione online con password (dal telefono senza il computer acceso); nuova grafica per il telefono; il programma ora si chiama Cercaveicoli LDA",
  "files": {
   "server.py": {
-   "sha256": "d3bc19c22f449d53bceb70762c4ee0de8cb05ed5d1fbfeeb2f856b3af4032574",
-   "size": 293420
+   "sha256": "3ae0e96ee0ddb9d8bfa60fed88f87bc108d0e84647d132c0a53b777962586013",
+   "size": 307147
   },
   "index.html": {
-   "sha256": "87edf2b27b7738db71ae355bca6c2855b904d10ecb622bd185bb42ada0c64d57",
-   "size": 190596
+   "sha256": "e13e60b1c71f5cbb726fe632d05dfcd5751373d1ed4c172270cda71bf8cc3a4d",
+   "size": 202880
   },
   "LEGGIMI.txt": {
-   "sha256": "9e11bae0186f371c295b390982a146e2dda022dc5b2a95197734950c2c84a9a9",
-   "size": 26134
+   "sha256": "ebf31917e0839c45b1e2cbeb3ca6155b5071f8bcda7bfc8a3a3b592160334f09",
+   "size": 28519
   },
   "cacert.pem": {
    "sha256": "d87887200c9a705dccc937b9b83b5e67e47024c4a4b7f9dd15700c72e0f55453",

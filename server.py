@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cercaveicoli Import - programma locale.
+"""Cercaveicoli LDA - programma locale.
 
 Apre l'interfaccia nel browser, legge dal computer dell'utente le pagine di
 ricerca dei siti di annunci che lo ammettono, controlla ogni annuncio con i
@@ -12,6 +12,7 @@ import base64
 import csv
 import glob
 import hashlib
+import hmac
 import http.client
 import http.cookiejar
 import io
@@ -69,9 +70,9 @@ BOOT = secrets.token_hex(6)  # cambia a ogni avvio: la pagina se ne accorge e si
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_PAGES_PER_SCAN = 60
-VERSION = '3.4'
+VERSION = '3.5'
 # Lettura diretta: il programma si presenta con il proprio nome, senza fingersi un browser
-UA = "CercaveicoliImport/3.4 (ricerca auto avviata dall'utente; poche pagine per sito)"
+UA = "CercaveicoliImport/3.5 (ricerca auto avviata dall'utente; poche pagine per sito)"
 ROBOT_NAME = 'cercaveicoliimport'
 DIRECT_GAP = float(os.environ.get('CV_DIRECT_GAP') or 1.2)  # secondi tra due letture dello stesso sito
 TEST_ORIGIN = os.environ.get('CV_TEST_ORIGIN', '').rstrip('/')  # solo per le prove
@@ -5236,6 +5237,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, job_photos(job, str(data.get('k') or '')))
         if u.path == '/api/marks':
             try:
+                if CLOUD_ON and isinstance(data, dict) and data.get('op') == 'restore':
+                    return self._send(200, marks_restore(data))
                 return self._send(200, marks_op(data))
             except ValueError as e:
                 return self._send(400, {'error': str(e)})
@@ -5282,13 +5285,13 @@ PHONE_MAX = 20
 PHONE_NO = 'Dal telefono questa funzione non c\'e\': si usa dal computer.'
 PHONE_HEADERS = {'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff'}
 PHONE_NETS = [ipaddress.ip_network(n) for n in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', '127.0.0.0/8')]
-PHONE_LOGIN = """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cercaveicoli Import</title>
+PHONE_LOGIN = """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cercaveicoli LDA</title>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#eef0ec;color:#17211d;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
 main{width:min(92vw,420px);padding:28px 24px;background:#fff;border:1px solid #d3d9d2;border-radius:12px}h1{font-size:26px;margin:0 0 10px}p{font-size:16px;line-height:1.5;margin:0 0 14px}
 input{width:100%;box-sizing:border-box;font:inherit;font-size:28px;letter-spacing:.2em;text-align:center;padding:12px;border:2px solid #0f5c45;border-radius:10px;margin:0 0 12px}
 button{width:100%;font:inherit;font-size:18px;font-weight:600;padding:14px;border:0;border-radius:10px;background:#0f5c45;color:#fff}#m{color:#9a2c1c;min-height:1.5em;margin:12px 0 0}
 @media (prefers-color-scheme:dark){body{background:#12171a;color:#e8ece9}main{background:#1b2226;border-color:#2e383d}input{background:#12171a;color:#e8ece9}#m{color:#ff9d8a}}</style></head>
-<body><main><h1>Cercaveicoli Import</h1><p>Scrivi il codice di 6 cifre che vedi nel programma sul computer, nel riquadro «Usare il programma dal telefono».</p>
+<body><main><h1>Cercaveicoli LDA</h1><p>Scrivi il codice di 6 cifre che vedi nel programma sul computer, nel riquadro «Usare il programma dal telefono».</p>
 <form id="f"><input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Codice di 6 cifre"><button type="submit">Entra</button></form><p id="m" role="alert"></p></main>
 <script>
 (function(){
@@ -5415,6 +5418,9 @@ def phone_login(pin):
 
 def phone_bd():
     """Le ricerche dal telefono usano Bright Data solo se sul computer la spunta "Usa Bright Data" e' accesa (e' un servizio a pagamento)."""
+    if CLOUD_ON:
+        cfg = get_config()
+        return bool(cfg['apiKey'] and cfg['zone'])
     return bool(_phone_cfg().get('bd'))
 
 
@@ -5528,7 +5534,7 @@ class PhoneHandler(Handler):
                 return self._send(200, PHONE_LOGIN.encode('utf-8'), 'text/html; charset=utf-8', PHONE_HEADERS)
             with open(INDEX_PATH, 'r', encoding='utf-8') as f:
                 page = f.read()
-            page = page.replace('<!--CV_LOCAL-->', '<script>window.CV_LOCAL=%s;</script>' % json.dumps({'token': phone_token(sid), 'boot': BOOT, 'version': VERSION, 'phone': True}))
+            page = remote_page(page).replace('<!--CV_LOCAL-->', '<script>window.CV_LOCAL=%s;</script>' % json.dumps({'token': phone_token(sid), 'boot': BOOT, 'version': VERSION, 'phone': True}))
             return self._send(200, page.encode('utf-8'), 'text/html; charset=utf-8', PHONE_HEADERS)
         if u.path == '/favicon.ico':
             return self._send(204, b'', 'image/x-icon')
@@ -5568,6 +5574,225 @@ class PhoneHandler(Handler):
         return Handler._post(self)
 
 
+# ---------------------------------------------------------------- versione online ----
+# Lo stesso programma su un server, raggiungibile da internet (CV_CLOUD=1). Vale quello che vale per il telefono - si cerca e si
+# guardano gli annunci, nient'altro - ma prima di tutto serve una password, scelta da chi mette il programma sul server
+# (variabile CV_PASSWORD). La chiave Bright Data, se c'e', sta nelle impostazioni del servizio (BRIGHTDATA_API_KEY e
+# BRIGHTDATA_UNLOCKER_ZONE): dalla pagina non si vede e non si cambia.
+CLOUD_ON = os.environ.get('CV_CLOUD') == '1'
+CLOUD_DAYS = 30
+CLOUD_MIN = 8
+CLOUD_ST = {'fails': 0, 'lock': 0.0}
+CLOUD_HEADERS = dict(PHONE_HEADERS, **{'Strict-Transport-Security': 'max-age=31536000', 'Cache-Control': 'no-store'})
+CLOUD_NO = "Nella versione online questa funzione non c'e'."
+LOGIN_CSS = """body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;background:#070b15;color:#eef1fb;margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;-webkit-text-size-adjust:100%}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(540px 420px at 96% -6%,rgba(43,63,232,.45),rgba(43,63,232,0) 70%)}
+main{width:min(90vw,380px);box-sizing:border-box;margin:0 0 8vh;padding:28px 22px 22px;background:#0f1627;border:1px solid rgba(255,255,255,.11);border-radius:22px;text-align:center}
+.mark{display:block;width:58px;height:58px;margin:0 auto 14px;border-radius:17px;background:#2b3fe8}
+h1{font-size:23px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}p{font-size:15px;line-height:1.45;color:#9aa3c2;margin:0 0 18px}p strong{color:#eef1fb}code{color:#eef1fb}
+input[type=password],input[type=text],input:not([type]){font:inherit;font-size:18px;width:100%;box-sizing:border-box;padding:14px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#0b1120;color:#eef1fb}
+input:focus-visible,button:focus-visible{outline:3px solid #4ea1ff;outline-offset:2px}
+button{font:inherit;font-size:17px;font-weight:700;margin-top:12px;width:100%;padding:14px;border:0;border-radius:14px;background:#2b3fe8;color:#fff}
+.sh{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:14px;color:#9aa3c2}.sh input{width:18px;height:18px;margin:0}
+#m{min-height:20px;color:#ff6b76;font-size:14.5px;margin:12px 0 0}"""
+LOGIN_MARK = '<svg class="mark" viewBox="0 0 58 58" aria-hidden="true"><circle cx="26" cy="26" r="10.5" fill="none" stroke="#fff" stroke-width="4"/><path d="M34 34l9.5 9.5" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>'
+CLOUD_PAGE = """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#070b15">
+<title>Cercaveicoli LDA</title><style>""" + LOGIN_CSS.replace('%', '%%') + """</style></head>
+<body><main>""" + LOGIN_MARK + """<h1>Cercaveicoli LDA</h1>%s</main></body></html>"""
+CLOUD_LOGIN = CLOUD_PAGE % """<p>Scrivi la password per entrare.</p>
+<form id="f"><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus aria-label="Password"><button type="submit">Entra</button>
+<label class="sh"><input type="checkbox" id="sh"> Mostra la password</label></form><div id="m" role="alert"></div>
+<script>(function(){ var f = document.getElementById('f'), pw = document.getElementById('pw'), m = document.getElementById('m'), sh = document.getElementById('sh');
+sh.addEventListener('change', function(){ pw.type = sh.checked ? 'text' : 'password'; });
+f.addEventListener('submit', function(e){ e.preventDefault(); m.textContent = '';
+  fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json', 'X-CV-Web':'1'}, body:JSON.stringify({password:pw.value})})
+    .then(function(r){ return r.json().then(function(j){ if(r.ok) location.reload(); else { m.textContent = j.error || 'Non riesco a entrare.'; pw.select(); } }); })
+    .catch(function(){ m.textContent = 'Il servizio non risponde: riprova tra un minuto.'; }); }); })();</script>"""
+CLOUD_SETUP = CLOUD_PAGE % """<p><strong>Manca la password.</strong><br>Nelle impostazioni del servizio aggiungi la variabile <code>CV_PASSWORD</code> con una password di almeno 8 caratteri, poi riavvia. Finche' non c'e', qui non si entra.</p>"""
+# la pagina del codice per il telefono sulla rete dell'ufficio prende lo stesso aspetto
+PHONE_LOGIN = re.sub(r'<style>.*?</style>', lambda m: '<style>' + LOGIN_CSS + '#pin{font-size:28px;letter-spacing:.2em;text-align:center}main{width:min(90vw,400px)}</style>', PHONE_LOGIN, count=1, flags=re.S) \
+    .replace('<main><h1>', '<main>' + LOGIN_MARK + '<h1>', 1).replace('initial-scale=1">', 'initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#070b15">', 1)
+FONT_LINKS = re.compile(r'<link[^>]+fonts\.googleapis\.com[^>]*>\s*')
+
+
+def remote_page(page):
+    """La pagina per il telefono e per la versione online usa i caratteri del telefono: niente richieste a servizi esterni."""
+    return FONT_LINKS.sub('', page)
+
+
+def cloud_password():
+    return os.environ.get('CV_PASSWORD') or ''
+
+
+def _cloud_secret():
+    return hashlib.sha256(('cercaveicoli-online:' + cloud_password()).encode('utf-8')).digest()
+
+
+def _cloud_sign(body):
+    return hmac.new(_cloud_secret(), body.encode('utf-8'), hashlib.sha256).hexdigest()
+
+
+def cloud_cookie(now=None):
+    """L'accesso sta tutto nel biscotto, firmato con una chiave ricavata dalla password: il server non deve ricordare nulla, cosi' un
+    riavvio non butta fuori nessuno. Cambiare la password li fa scadere tutti."""
+    body = '%d.%s' % (int((now or time.time()) + CLOUD_DAYS * 86400), secrets.token_hex(8))
+    return body + '.' + _cloud_sign(body)
+
+
+def cloud_session_ok(v):
+    parts = str(v or '').split('.')
+    if len(parts) != 3 or not parts[0].isdigit() or len(cloud_password()) < CLOUD_MIN:
+        return False
+    return secrets.compare_digest(parts[2], _cloud_sign(parts[0] + '.' + parts[1])) and int(parts[0]) > time.time()
+
+
+def cloud_token(sid):
+    return hashlib.sha256(_cloud_secret() + b':' + sid.encode('utf-8')).hexdigest()[:32]
+
+
+def cloud_login(pw):
+    now = time.time()
+    with PHONE_LOCK:
+        if CLOUD_ST['lock'] > now:
+            raise ValueError('Troppi tentativi sbagliati: riprova tra %d minuti.' % max(1, int((CLOUD_ST['lock'] - now + 59) // 60)))
+        good = cloud_password()
+        if isinstance(pw, str) and len(good) >= CLOUD_MIN and secrets.compare_digest(pw.encode('utf-8'), good.encode('utf-8')):
+            CLOUD_ST['fails'] = 0
+            return cloud_cookie()
+        CLOUD_ST['fails'] += 1
+        if CLOUD_ST['fails'] % 5 == 0:  # ogni 5 errori una pausa: 5 minuti, poi 10, 20... fino a un'ora
+            CLOUD_ST['lock'] = now + min(3600, 300 * 2 ** (CLOUD_ST['fails'] // 5 - 1))
+        raise ValueError('Password non valida.')
+
+
+def cloud_public_status():
+    cfg = get_config()
+    bd = bool(cfg['apiKey'] and cfg['zone'])
+    return {'ok': True, 'version': VERSION, 'boot': BOOT, 'hasKey': bd, 'keyTail': '', 'zone': 'si' if bd else '', 'serpZone': '',
+            'reader': {'available': False, 'name': ''}, 'phone': True, 'cloud': True}
+
+
+def marks_restore(data):
+    """Versione online, dopo un riavvio del server (che non ha un disco suo): la pagina rimanda gli annunci segnati di cui teneva copia.
+    Si aggiungono solo quelli che mancano, controllati come quando si segnano uno a uno."""
+    data = data if isinstance(data, dict) else {}
+    with MARKS_LOCK:
+        m = _marks()
+        for name, cap in (('fav', 500), ('hidden', 500)):
+            rows = data.get(name) if isinstance(data.get(name), list) else []
+            for it in rows[:cap]:
+                url = str(it.get('url') or '') if isinstance(it, dict) else ''
+                if not re.match(r'https?://', url) or len(url) > 1500:
+                    continue
+                k = mark_key(url)
+                if k in m['fav'] or k in m['hidden']:
+                    continue
+                keys = [k] + [x for x in (it.get('keys') or [])[:14] if isinstance(x, str) and 0 < len(x) <= 64 and x != k]
+                t = it.get('t')
+                rec = {'t': t if type(t) is int and 0 < t < 4 * 10 ** 9 else int(time.time()), 'keys': keys}
+                for f in MARK_FIELDS:
+                    v = it.get(f)
+                    if (type(v) is int and 0 <= v < 10 ** 8) if f in ('price', 'km', 'year') else (isinstance(v, str) and 0 < len(v) <= 1500):
+                        rec[f] = v
+                m[name][k] = rec
+        MARKS['dirty'] = True
+    return marks_public()
+
+
+class CloudHandler(PhoneHandler):
+    """Richieste da internet, nella versione online: prima la password, poi solo quello che serve a cercare."""
+
+    def _client_ok(self):
+        return True
+
+    def _host_ok(self):
+        return True  # davanti c'e' il servizio che ospita il programma, con il suo nome: la protezione e' la password
+
+    def _sid(self):
+        for part in (self.headers.get('Cookie') or '').split(';'):
+            k, _, v = part.strip().partition('=')
+            if k == 'cvw' and cloud_session_ok(v):
+                return v
+        return ''
+
+    def _auth(self, query=None):
+        sid = self._sid()
+        tok = self.headers.get('X-CV-Token') or ((query or {}).get('t') or [''])[0]
+        return bool(sid) and secrets.compare_digest(tok, cloud_token(sid))
+
+    def _get(self):
+        u = urlparse(self.path)
+        if u.path == '/healthz':
+            return self._send(200, b'ok', 'text/plain; charset=utf-8')
+        if u.path == '/robots.txt':
+            return self._send(200, b'User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8')
+        if u.path == '/favicon.ico':
+            return self._send(204, b'', 'image/x-icon')
+        if len(cloud_password()) < CLOUD_MIN:
+            return self._send(503, CLOUD_SETUP.encode('utf-8'), 'text/html; charset=utf-8', CLOUD_HEADERS)
+        sid = self._sid()
+        if u.path in ('/', '/index.html'):
+            if not sid:
+                return self._send(200, CLOUD_LOGIN.encode('utf-8'), 'text/html; charset=utf-8', CLOUD_HEADERS)
+            with open(INDEX_PATH, 'r', encoding='utf-8') as f:
+                page = f.read()
+            page = remote_page(page).replace('<!--CV_LOCAL-->', '<script>window.CV_LOCAL=%s;</script>' % json.dumps({'token': cloud_token(sid), 'boot': BOOT, 'version': VERSION, 'phone': True, 'cloud': True}))
+            return self._send(200, page.encode('utf-8'), 'text/html; charset=utf-8', CLOUD_HEADERS)
+        if not sid:
+            return self._send(403, {'error': 'Accesso scaduto: ricarica la pagina e scrivi di nuovo la password.'})
+        if u.path == '/api/ping':
+            return self._send(200, {'ok': True, 'app': 'cercaveicoli', 'version': VERSION, 'boot': BOOT})
+        if not (u.path in self.GET_OK or u.path.startswith('/api/scan/')):
+            return self._send(403, {'error': CLOUD_NO})
+        if u.path == '/api/status':
+            if not self._auth(parse_qs(u.query)):
+                return self._send(403, {'error': STALE})
+            if not self._page_ok():
+                return self._send(409, {'error': STALE})
+            return self._send(200, cloud_public_status())
+        return Handler._get(self)
+
+    def _post(self):
+        u = urlparse(self.path)
+        if len(cloud_password()) < CLOUD_MIN:
+            return self._send(503, {'error': 'Manca la password del servizio (CV_PASSWORD).'})
+        if u.path == '/api/login':
+            if self.headers.get('X-CV-Web') != '1':  # una pagina di un altro sito non puo' mandare questa intestazione
+                return self._send(403, {'error': 'Richiesta non valida.'})
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                data = json.loads(self.rfile.read(n).decode('utf-8') or 'null') if 0 < n < 2000 else None
+            except ValueError:
+                data = None
+            try:
+                sid = cloud_login((data or {}).get('password') if isinstance(data, dict) else '')
+            except ValueError as e:
+                return self._send(403, {'error': str(e)})
+            return self._send(200, {'ok': True}, extra={'Set-Cookie': 'cvw=%s; Max-Age=%d; Path=/; HttpOnly; Secure; SameSite=Lax' % (sid, CLOUD_DAYS * 86400)})
+        if u.path not in self.POST_OK:
+            return self._send(403, {'error': CLOUD_NO})
+        return Handler._post(self)
+
+
+def cloud_main():
+    """Avvio nella versione online: una sola porta, quella che il servizio assegna (PORT), aperta a tutti ma dietro la password."""
+    port = int(os.environ.get('PORT') or 10000)
+    httpd = Server(('0.0.0.0', port), CloudHandler)
+    atexit.register(marks_flush)
+    atexit.register(details_flush)
+    print('Cercaveicoli LDA %s, versione online, in ascolto sulla porta %d.' % (VERSION, port))
+    if len(cloud_password()) < CLOUD_MIN:
+        print('ATTENZIONE: manca CV_PASSWORD (almeno %d caratteri): finche\' non c\'e\' non si entra.' % CLOUD_MIN)
+    sys.stdout.flush()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        marks_flush()
+        details_flush()
+
+
 def _flag(name, max_age):
     """Legge e cancella un appunto lasciato dall'avvio precedente (riavvio dopo un aggiornamento); None se non c'e' o e' vecchio."""
     path = os.path.join(data_dir(), name)
@@ -5587,6 +5812,8 @@ def main():
         pass
     if '--prova' in sys.argv:
         sys.exit(self_test())
+    if CLOUD_ON:  # su un server: niente aggiornamenti da soli, niente browser, niente finestra; una porta sola, dietro la password
+        return cloud_main()
     # un aggiornamento gia' scaricato e controllato si installa adesso, prima di partire
     if auto_update_on():
         try:
@@ -5638,7 +5865,7 @@ def main():
             print('Ho ripreso la chiave Bright Data salvata nella versione precedente.')
     except Exception as e:
         log_error('ripresa delle impostazioni precedenti', e)
-    print('Cercaveicoli Import %s in funzione.' % VERSION)
+    print('Cercaveicoli LDA %s in funzione.' % VERSION)
     if old:
         print('Nota: c\'e\' ancora aperta un\'altra finestra nera del programma, di prima.')
         print('      Puoi chiuderla: questa nuova non ne ha bisogno.')

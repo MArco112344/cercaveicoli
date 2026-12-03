@@ -2,8 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cercaveicoli Import</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cercaveicoli LDA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -80,23 +80,6 @@ input,select{font:inherit;padding:8px 9px;border:1px solid var(--line);border-ra
 .phonebox .addr{font-size:18px;font-weight:600;word-break:break-all}
 .phonebox .qr{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;line-height:0}
 .phonebox ol{margin:8px 0;padding-left:20px}.phonebox li{margin:4px 0}
-@media (max-width:700px){
-  .sortsel{display:inline-flex;align-items:center;gap:6px;font-size:14px}
-  .tablewrap{border:0;overflow:visible}
-  .tablewrap table,.tablewrap tbody{display:block;width:100%}
-  .tablewrap thead{display:none}
-  .tablewrap tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;background:var(--surface)}
-  .tablewrap td{display:block;border:0;padding:0;font-size:14px;white-space:normal}
-  .tablewrap td:empty{display:none}
-  .tablewrap td.ph{flex:0 0 104px;align-self:flex-start}
-  .tablewrap td.tt{flex:1 1 55%;min-width:0;font-size:15px}
-  .tablewrap td.num{text-align:left}
-  .tablewrap td.pr{flex:1 1 100%;font-size:19px;font-weight:700;margin-top:4px}
-  .tablewrap td.pr::before{content:'€ '}
-  .tablewrap td[data-u]::after{content:' ' attr(data-u);color:var(--muted)}
-  .tablewrap td.cp{border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--bg)}
-  .mk{padding:7px 12px;font-size:14px}
-}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--bg);cursor:pointer;user-select:none}
@@ -180,13 +163,119 @@ details summary{cursor:pointer;font-weight:600}
 details[open] summary{margin-bottom:10px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 ul.plain{margin:0;padding-left:18px}
+.opn,.examples{display:none}
+#helpBox{margin:0}
+/* ---------- schermi stretti: gli annunci diventano schede, con la foto grande in cima ---------- */
+@media (max-width:700px){
+  .wrap{padding:max(14px,env(safe-area-inset-top)) 12px calc(36px + env(safe-area-inset-bottom));gap:14px}
+  header.top{align-items:center;gap:4px 10px}
+  h1{font-size:27px}
+  header.top .sub{order:3;flex:1 1 100%;font-size:12.5px;margin:0}
+  .mode{font-size:12.5px}
+  .card{padding:14px;border-radius:18px;gap:12px}
+  input,select,textarea{font-size:16px}
+  .searchrow{gap:8px}
+  .searchrow input{flex:1 1 100%;font-size:17px;padding:14px;border-radius:13px}
+  .searchrow button{flex:1 1 100%;justify-content:center;font-size:17px;padding:14px;border-radius:13px}
+  .examples{display:flex;align-items:center;gap:8px;overflow-x:auto;margin:0 -14px;padding:0 14px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .examples::-webkit-scrollbar{display:none}
+  .examples .exl{flex:0 0 auto;font-size:12.5px;color:var(--muted)}
+  .examples .ex{flex:0 0 auto;max-width:78vw;overflow:hidden;text-overflow:ellipsis;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:500;background:var(--chip,var(--bg));border:1px solid var(--line);color:var(--ink)}
+  .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pick .hint{grid-column:1/-1}
+  .pick label{flex-direction:column;align-items:stretch;gap:4px;font-size:12.5px;font-weight:500;color:var(--muted)}
+  .pick select{min-width:0;width:100%;font-size:16px;padding:11px 10px;border-radius:12px}
+  .eqpick{border-radius:13px;padding:12px;margin:0}
+  .eqgrid{grid-template-columns:1fr}
+  .eqgrid label{padding:9px 0;font-size:16px}
+  .eqgrid input{width:22px;height:22px}
+  .trimrow input{font-size:16px;padding:11px 10px;border-radius:12px;flex:1 1 100%}
+  details>summary{padding:4px 0}
+  .filters{grid-template-columns:1fr 1fr}
+  .filters input,.filters select{padding:10px;border-radius:10px}
+  .summary{gap:8px 10px}
+  .sortsel{display:flex;align-items:center;gap:8px;font-size:14px;flex:1 1 100%}
+  .sortsel select{flex:1 1 auto;padding:10px;border-radius:12px}
+  .tablewrap{border:0;border-radius:0;overflow:visible}
+  .tablewrap table,.tablewrap tbody{display:block;width:100%}
+  .tablewrap thead{display:none}
+  .tablewrap tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid var(--line);border-radius:18px;padding:0 14px 14px;margin:0 0 14px;background:var(--surface);overflow:hidden}
+  .tablewrap tr.hid{opacity:.55}
+  .tablewrap tr.hid td{opacity:1}
+  .tablewrap td{display:block;order:5;border:0;padding:0;font-size:14px;white-space:normal;text-align:left}
+  .tablewrap td:empty{display:none}
+  .tablewrap td.ph{order:0;flex:1 1 100%;width:auto;margin:0 -14px 4px;padding:0}
+  .tablewrap td.ph .phb{width:100%;height:62vw;border:0;border-radius:0;cursor:pointer}
+  @supports (aspect-ratio:3/2){.tablewrap td.ph .phb{height:auto;aspect-ratio:3/2}}
+  .tablewrap td.ph .phb .cnt{right:10px;bottom:10px;font-size:12.5px;line-height:1;padding:6px 10px;border-radius:999px;background:rgba(7,11,21,.72)}
+  .tablewrap td.ph .phb.phq,.tablewrap td.ph .phnone{width:auto;height:auto;min-height:0;aspect-ratio:auto;margin:14px 14px 0;padding:11px 12px;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--line);border-radius:12px;white-space:normal;font-size:13px;font-weight:400;text-align:left;line-height:1.3}
+  .tablewrap td.ph .phb.phq .cnt{position:static;background:none;padding:0;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .tablewrap td.pr{order:1;flex:1 1 auto;margin-top:6px;font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+  .tablewrap td.pr::before{content:'€ '}
+  .tablewrap td.tt{display:contents}
+  .tablewrap td.tt>.newb{order:2;flex:0 0 auto;margin-top:6px;font-size:12px;padding:2px 9px}
+  .tablewrap td.tt>a{order:3;flex:1 1 100%;font-size:17px;font-weight:600;line-height:1.25;text-decoration:none;color:var(--ink)}
+  .tablewrap td.tt>.sub{order:4;flex:1 1 100%;margin:0;font-size:13px}
+  .tablewrap td.tt>.eqrow{order:4;flex:1 1 100%;margin:0}
+  .tablewrap td.cp{border-radius:999px;padding:5px 11px;background:var(--chip,var(--bg));font-size:13.5px}
+  .tablewrap td[data-u]::after{content:' ' attr(data-u);color:var(--muted)}
+  .tablewrap td.tt>.mkr{order:6;flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .mkr .mk{padding:11px 8px;font-size:15px;font-weight:600;line-height:1.2;justify-content:center;border-radius:12px}
+  .mkr .opn{display:flex;grid-column:1/-1;justify-content:center;padding:13px 8px;font-size:16px;font-weight:700;line-height:1.2;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);text-decoration:none}
+  .eqc{font-size:13px;padding:3px 9px}
+  #phBox{padding:10px}
+  #phBox img{max-width:100%}
+  #phBox .bar{gap:8px}
+  #phBox .bar button,#phBox .bar a{padding:11px 16px;font-size:15px;border-radius:10px}
+  .todo .row button,.todo .row .btn{flex:1 1 auto;justify-content:center}
+  #scanCard{background:none;border:0;border-radius:0;padding:0}
+  #scanCard>h2{padding:0 2px}
+  .favl{list-style:none;padding-left:0}
+  .favl li{margin:0;padding:11px 0;border-top:1px solid var(--line)}
+  .favl li a{display:block;font-size:15.5px;font-weight:600;color:var(--ink);text-decoration:none}
+  .favl li .dom{display:block;font-size:13px;margin:3px 0 8px}
+}
+/* ---------- dal telefono e nella versione online: i colori dell'app LDA ---------- */
+html:root.remote{
+  --bg:#070b15; --surface:#0f1627; --ink:#eef1fb; --muted:#9aa3c2; --line:rgba(255,255,255,.11);
+  --accent:#8f9bff; --accent-ink:#ffffff; --accent-soft:rgba(127,141,255,.16);
+  --warn:#f5b82e; --warn-soft:rgba(245,184,46,.15); --ok:#3edc8b; --bad:#ff6b76; --plate:#4ea1ff;
+  --brand:#2b3fe8; --field:#0b1120; --chip:rgba(255,255,255,.07);
+  --font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+.remote body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.remote body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(540px 420px at 96% -6%,rgba(43,63,232,.42),rgba(43,63,232,0) 70%)}
+.remote h1{font-weight:800;letter-spacing:-.02em}
+.remote h2{font-weight:700;letter-spacing:-.01em}
+.remote .card{border-radius:20px}
+.remote .mode.on{color:var(--ok);border-color:rgba(62,220,139,.45);background:rgba(62,220,139,.1);font-weight:600}
+.remote .mode.on::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:2px}
+.remote button,.remote .btn{background:var(--brand);border-color:var(--brand);color:#fff}
+.remote button.ghost,.remote .btn.ghost{background:transparent;border-color:rgba(127,141,255,.5);color:var(--accent)}
+.remote button.mk{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--ink)}
+.remote button.mk.on{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.remote .examples .ex{background:var(--chip);border-color:var(--line);color:var(--ink)}
+.remote .mkr .opn{background:var(--brand);border-color:var(--brand);color:#fff}
+.remote .phb{background:var(--field);border-color:var(--line)}
+.remote .phb.phq{background:none;color:var(--muted)}
+.remote #phThumbs button{background:none;border-color:transparent}
+.remote #phThumbs button.on{border-color:#fff}
+.remote input,.remote select,.remote textarea,.remote .pick select,.remote .trimrow input{background-color:var(--field);border-color:rgba(255,255,255,.14)}
+.remote .searchrow input{background:var(--field);border-color:rgba(127,141,255,.6)}
+.remote .eqpick{background:rgba(255,255,255,.03)}
+.remote .msg{color:var(--ink)}
+.remote .msg.warn{color:var(--warn)}
+.remote .msg.bad{color:var(--bad)}
+.inapp a.csv{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Cercaveicoli Import</h1>
+    <h1>Cercaveicoli LDA</h1>
     <p class="sub">Auto usate in Germania, Belgio, Francia, Spagna, Olanda, Austria e Lussemburgo</p>
     <span class="mode" id="mode">Solo link</span>
   </header>
@@ -195,7 +284,7 @@ ul.plain{margin:0;padding-left:18px}
   <p class="msg" id="updMsg" hidden aria-live="polite" style="margin:0;background:var(--surface)"></p>
   <section class="card" aria-label="Ricerca">
     <form class="searchrow" id="searchForm">
-      <input id="q" type="text" autocomplete="off" aria-label="Descrivi il veicolo" placeholder="Es. BMW 320d touring dal 2019 max 25000 euro sotto 120000 km automatico">
+      <input id="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Descrivi il veicolo" placeholder="Es. BMW 320d touring dal 2019 max 25000 euro sotto 120000 km automatico">
       <button type="submit" id="go">Cerca</button>
     </form>
     <div class="pick" id="pick">
@@ -205,13 +294,13 @@ ul.plain{margin:0;padding-left:18px}
     </div>
     <details class="eqpick" id="eqPick">
       <summary id="eqSum">Optional e allestimento: nessuno scelto (clicca per scegliere)</summary>
-      <label class="trimrow">Allestimento o altre parole da cercare nell'annuncio<input id="trimIn" type="text" autocomplete="off" placeholder="es. AMG Line, Night Paket"></label>
+      <label class="trimrow">Allestimento o altre parole da cercare nell'annuncio<input id="trimIn" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="es. AMG Line, Night Paket"></label>
       <div class="eqgrid" id="eqGrid"></div>
       <div class="row" style="margin-top:8px"><button type="button" class="small ghost" id="eqClear" style="display:none">Togli tutti</button></div>
       <p class="hint" style="margin-top:8px">Spunta gli optional che l'auto deve avere. Il programma li cerca nel titolo e, quando serve, nella scheda di ogni annuncio (dotazioni e descrizione). In tabella ogni annuncio dice: «✓» c'è, «non indicato» la scheda non lo nomina, «da verificare» la scheda non è stata letta. L'allestimento (AMG Line, S line, M Sport…) funziona allo stesso modo: non deve stare per forza nel titolo.</p>
     </details>
     <p class="understood" id="understood" aria-live="polite"></p>
-    <p class="hint">Scrivi l'auto come la diresti a voce e premi Cerca. Capisce marca e modello, anno ("dal 2019", "2019-2021"), prezzo, km, cambio, alimentazione, e anche: potenza ("245 cv", "almeno 150 cv"), "4x4", colore, "iva esposta", "solo concessionari" o "no privati", "sw", optional ("tetto panoramico", "pelle", "navi", "gancio traino"; oppure spuntali nell'elenco Optional qui sopra), allestimento ("amg line", "s line", "m sport": lo cerca nel titolo e nella scheda; per altre parole usa le virgolette: "night paket"), "unico proprietario", "7 posti", "solo germania", parole da escludere ("no tcr"). Le auto incidentate sono escluse, a meno che tu non scriva "anche incidentate".</p>
+    <p class="hint" id="howTo">Scrivi l'auto come la diresti a voce e premi Cerca. Capisce marca e modello, anno ("dal 2019", "2019-2021"), prezzo, km, cambio, alimentazione, e anche: potenza ("245 cv", "almeno 150 cv"), "4x4", colore, "iva esposta", "solo concessionari" o "no privati", "sw", optional ("tetto panoramico", "pelle", "navi", "gancio traino"; oppure spuntali nell'elenco Optional qui sopra), allestimento ("amg line", "s line", "m sport": lo cerca nel titolo e nella scheda; per altre parole usa le virgolette: "night paket"), "unico proprietario", "7 posti", "solo germania", parole da escludere ("no tcr"). Le auto incidentate sono escluse, a meno che tu non scriva "anche incidentate".</p>
     <details id="filterBox">
       <summary>Correggi i filtri a mano</summary>
       <div class="filters" id="filters">
@@ -1290,10 +1379,25 @@ if(typeof module!=='undefined') module.exports = CV;
   function isHid(r){ return keysOf(r).some(function(k){ return marks.hk[k]; }); }
   function isFav(r){ return keysOf(r).some(function(k){ return marks.fk[k]; }); }
   function markOp(body){
-    return api('/api/marks', body).then(function(m){ setMarks(m); renderScan(); renderFav(); })
+    return api('/api/marks', body).then(function(m){ setMarks(m); marksCopy(m); renderScan(); renderFav(); })
       .catch(function(err){ if($('favMsg')) $('favMsg').innerHTML = '<p class="msg bad">'+esc(err.message)+'</p>'; renderScan(); });
   }
-  function loadMarks(){ api('/api/marks').then(function(m){ setMarks(m); renderScan(); renderFav(); }).catch(function(){}); }
+  var marksReady = false;
+  function marksCopy(m){
+    if(!CLOUD || !marksReady) return;
+    try{
+      if((m.fav||[]).length || (m.hidden||[]).length) localStorage.setItem('cv_marks_copy', JSON.stringify({fav:m.fav||[], hidden:m.hidden||[]}));
+      else localStorage.removeItem('cv_marks_copy');
+    }catch(e){}
+  }
+  function loadMarks(){
+    api('/api/marks').then(function(m){
+      var copy = null;
+      if(CLOUD && !marksReady && !(m.fav||[]).length && !m.hiddenN){ try{ copy = JSON.parse(localStorage.getItem('cv_marks_copy') || 'null'); }catch(e){ copy = null; } }
+      if(copy && ((copy.fav||[]).length || (copy.hidden||[]).length)) return api('/api/marks', {op:'restore', fav:copy.fav||[], hidden:copy.hidden||[]});
+      return m;
+    }).then(function(m){ marksReady = true; setMarks(m); marksCopy(m); renderScan(); renderFav(); }).catch(function(){ marksReady = true; });
+  }
   function renderFav(){
     var box = $('favBox'); if(!box) return;
     var f = marks.fav;
@@ -1312,10 +1416,38 @@ if(typeof module!=='undefined') module.exports = CV;
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
   function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k, JSON.stringify(v)); }catch(e){ return null; } }
-  var PAGE_V = '3.4';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
+  var PAGE_V = '3.5';  // deve coincidere con la versione del programma: una scheda di una versione precedente viene aggiornata
   var REMOTE = !!(LOCAL && LOCAL.phone);  // la pagina e' aperta dal telefono, collegato al programma che gira sul computer
   if(REMOTE) document.documentElement.classList.add('remote');
-  var DOWN_MSG = REMOTE ? 'Il computer non risponde. Controlla che sia acceso, con il programma aperto, e che il telefono sia sulla sua stessa rete Wi-Fi.'
+  var EXAMPLES = ['BMW 320d touring dal 2019 max 25000 euro', 'Mercedes GLC 220 d amg line automatico', 'Audi A4 avant s line sotto 100000 km', 'Volkswagen Golf 8 gtd dal 2021'];
+  function recent(){ var a = store('cv_recent'); return Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x; }).slice(0, 8) : []; }
+  function drawRecent(){
+    var box = $('examples'); if(!box) return;
+    var a = recent();
+    box.innerHTML = '<span class="exl">'+(a.length ? 'Ultime ricerche' : 'Per esempio')+'</span>'
+      + (a.length ? a : EXAMPLES).map(function(t){ return '<button type="button" class="ex">'+esc(t)+'</button>'; }).join('');
+  }
+  function phoneUI(){
+    var meta = document.createElement('meta'); meta.name = 'theme-color'; meta.content = '#070b15'; document.head.appendChild(meta);
+    if(/LDAOperativa/.test(navigator.userAgent)) document.documentElement.classList.add('inapp');
+    var how = $('howTo'), form = $('searchForm');
+    if(how){ var d = document.createElement('details'); d.id = 'helpBox'; d.innerHTML = '<summary>Come scrivere la ricerca</summary>'; how.parentNode.insertBefore(d, how); d.appendChild(how); }
+    var ex = document.createElement('div'); ex.className = 'examples'; ex.id = 'examples'; ex.setAttribute('aria-label', 'Ricerche da riprendere');
+    form.parentNode.insertBefore(ex, form.nextSibling);
+    drawRecent(); syncEq();
+    ex.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('.ex'); if(!b) return;
+      $('q').value = b.textContent; $('q').dispatchEvent(new Event('input', {bubbles:true}));
+    });
+    form.addEventListener('submit', function(){
+      var t = $('q').value.trim(); if(!t) return;
+      var a = recent().filter(function(x){ return x.toLowerCase() !== t.toLowerCase(); });
+      a.unshift(t.slice(0, 160)); store('cv_recent', a.slice(0, 8)); drawRecent();
+    });
+  }
+  var CLOUD = !!(LOCAL && LOCAL.cloud);   // versione online: il programma gira su un server, non su un computer dell'ufficio
+  var DOWN_MSG = CLOUD ? 'Il servizio non risponde. Dopo una pausa ci mette circa un minuto a ripartire: aspetta un momento e riprova.'
+    : REMOTE ? 'Il computer non risponde. Controlla che sia acceso, con il programma aperto, e che il telefono sia sulla sua stessa rete Wi-Fi.'
     : 'Il programma non risponde. Se la finestra nera è chiusa, fai doppio clic su Avvia.bat (su Mac: avvia.command): si apre una scheda nuova, usa quella.';
   var OLD_MSG = 'Questa scheda sta parlando con una versione vecchia del programma rimasta aperta. Chiudi tutte le finestre nere, poi fai doppio clic su Avvia.bat nella cartella nuova (Cercaveicoli-'+PAGE_V+').';
   function ss(k, v){ try{ if(v===undefined) return sessionStorage.getItem(k); if(v===null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); }catch(e){} return null; }
@@ -1472,7 +1604,7 @@ if(typeof module!=='undefined') module.exports = CV;
     var on = (crit.eq || []).filter(function(k){ return CV.EQUIP_NAME[k]; });
     Array.prototype.forEach.call($('eqGrid').querySelectorAll('input[data-eq]'), function(i){ i.checked = on.indexOf(i.getAttribute('data-eq')) >= 0; });
     var tr = crit.trim || [], bits = on.map(function(k){ return CV.EQUIP_NAME[k]; }).concat(tr.map(CV.trimLabel));
-    $('eqSum').textContent = bits.length ? 'Optional e allestimento ('+bits.length+'): '+bits.join(', ') : 'Optional e allestimento: nessuno scelto (clicca per scegliere)';
+    $('eqSum').textContent = bits.length ? 'Optional e allestimento ('+bits.length+'): '+bits.join(', ') : 'Optional e allestimento: nessuno scelto ('+(REMOTE ? 'tocca' : 'clicca')+' per scegliere)';
     $('eqClear').style.display = bits.length ? '' : 'none';
     if(document.activeElement !== $('trimIn')) $('trimIn').value = tr.map(CV.trimLabel).join(', ');
   }
@@ -1764,7 +1896,9 @@ if(typeof module!=='undefined') module.exports = CV;
       + '<ol class="plain"><li>Apri la ricerca di quel sito con il suo pulsante.</li><li>Sulla pagina dei risultati premi Ctrl+A e poi Ctrl+C.</li><li>Torna qui, clicca nel riquadro e premi Ctrl+V.</li></ol>'
       + '<textarea id="pasteArea" rows="2" placeholder="Clicca qui e premi Ctrl+V" aria-label="Incolla qui la pagina dei risultati copiata dal sito"></textarea><div id="pasteMsg" style="margin-top:8px"></div></details>'
       + '<details id="optBox"><summary>Opzioni</summary>'
-      + '<label class="opt"><input type="checkbox" id="useBrowser"> Leggi con il browser i siti che non rispondono ai programmi</label>'
+      + '<label class="opt" id="cloudBDrow" style="display:none"><input type="checkbox" id="cloudBD"> Usa Bright Data per i siti che rifiutano la lettura da un server (a pagamento, a richiesta)</label>'
+      + '<p class="hint" id="cloudNoBD" style="display:none">Bright Data non è configurato in questo servizio: i siti che rifiutano la lettura da un server restano da aprire dal link.</p>'
+      + '<label class="opt" id="useBrowserRow"><input type="checkbox" id="useBrowser"> Leggi con il browser i siti che non rispondono ai programmi</label>'
       + '<p class="hint" id="browserHelp"></p>'
       + '<label class="opt" style="margin-top:6px"><input type="checkbox" id="showReader"> Mostra la finestra mentre legge (normalmente resta nascosta; serve solo se un sito chiede una verifica «sei un umano?»)</label>'
       + '<label class="opt" style="margin-top:6px" title="Le foto le carica il browser direttamente dal sito dell\'annuncio: il programma non le copia."><input type="checkbox" id="showPhotos"> Mostra la foto di ogni annuncio in tabella</label>'
@@ -1786,6 +1920,11 @@ if(typeof module!=='undefined') module.exports = CV;
     $('useBrowser').checked = store('cv_browser') !== false;
     $('useBrowser').addEventListener('change', function(){ store('cv_browser', $('useBrowser').checked); showBrowserHelp(); });
     ['pasteBox', 'setBox', 'phoneBox'].forEach(function(id){ if($(id)) $(id).classList.add('pconly'); });
+    if(REMOTE && !$('examples')) phoneUI();
+    if(CLOUD){
+      ['useBrowserRow', 'browserHelp'].forEach(function(id){ if($(id)) $(id).style.display = 'none'; });
+      $('cloudBD').addEventListener('change', function(){ $('useBD').checked = $('cloudBD').checked; store('cv_usebd', $('cloudBD').checked); showKeyState(); });
+    }
     [['showReader', 'label'], ['autoUpd', '.row']].forEach(function(x){ var e = $(x[0]); e = e && e.closest ? e.closest(x[1]) : null; if(e) e.classList.add('pconly'); });
     if(!REMOTE && $('phoneBox')){
       $('phoneBox').addEventListener('toggle', function(){ if($('phoneBox').open) loadPhone(); });
@@ -1876,7 +2015,11 @@ if(typeof module!=='undefined') module.exports = CV;
     $('useBD').disabled = !hasKey();
     $('useBD').checked = hasKey() && store('cv_usebd') !== false;
     // in alto a destra si vede a colpo d'occhio se Bright Data e' in uso
-    $('mode').textContent = (REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'))+($('useBD').checked ? ' · Bright Data attivo' : '');
+    $('mode').textContent = (CLOUD ? 'Online, versione '+(LOCAL.version||'') : REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'))+($('useBD').checked ? ' · Bright Data attivo' : '');
+    if($('cloudBDrow')){
+      $('cloudBDrow').style.display = CLOUD && hasKey() ? '' : 'none'; $('cloudBD').checked = $('useBD').checked;
+      $('cloudNoBD').style.display = CLOUD && !hasKey() ? '' : 'none';
+    }
     $('discWrap').style.display = (hasKey() && s.serpZone) ? '' : 'none';
     tellBD();
   }
@@ -2011,7 +2154,7 @@ if(typeof module!=='undefined') module.exports = CV;
         + (hidN ? '<label class="chk" style="padding-left:12px"><input type="checkbox" id="showHid" style="margin:0 6px 0 0"'+(scan.showHid?' checked':'')+'>Mostra '+(hidN===1?'l\'annuncio nascosto':'i '+hidN+' nascosti')+'</label>' : '')
         + (rows.length > 1 ? '<label class="sortsel">Ordina per <select id="sortSel">'+[['price', 1, 'prezzo, dal più basso'], ['price', -1, 'prezzo, dal più alto'], ['km', 1, 'km, dai più bassi'], ['year', -1, 'anno, dal più recente'], ['site', 1, 'sito']].map(function(x){
             return '<option value="'+x[0]+':'+x[1]+'"'+(scan.sort.k===x[0] && scan.sort.dir===x[1] ? ' selected' : '')+'>'+x[2]+'</option>'; }).join('')+'</select></label>' : '')
-        + (all.length ? '<a class="btn small ghost" href="/api/export?job='+esc(scan.job)+'&t='+esc(LOCAL.token)+'">Scarica per Excel (CSV)</a>' : '')
+        + (all.length ? '<a class="btn small ghost csv" href="/api/export?job='+esc(scan.job)+'&t='+esc(LOCAL.token)+'">Scarica per Excel (CSV)</a>' : '')
         + (d.done && !REMOTE ? '<a class="btn small ghost" href="/api/diag?job='+esc(scan.job)+'&t='+esc(LOCAL.token)+'" title="Le pagine lette in questa ricerca: da inviare se un sito viene letto male">Scarica diagnostica</a>' : '')+'</div>';
       if(unk && !scan.showUnk){
         // gli annunci tra privati (Kleinanzeigen, Leboncoin...) spesso non dichiarano cambio o alimentazione nella scheda: senza questo avviso sembrerebbe che quei siti non diano nulla
@@ -2058,6 +2201,7 @@ if(typeof module!=='undefined') module.exports = CV;
           var choice = hid ? '<button type="button" class="mk" data-a="unhide" data-i="'+ri+'" title="Torna a mostrarlo nelle ricerche">Ripristina</button>'
             : '<button type="button" class="mk'+(fav?' on':'')+'" data-a="'+(fav?'unfav':'fav')+'" data-i="'+ri+'" title="'+(fav ? 'Segnato come interessante: clicca per togliere il segno' : 'Lo salva tra gli interessanti: lo ritrovi anche nelle prossime ricerche')+'">'+(fav?'★':'☆')+' Interessante</button>'
             + '<button type="button" class="mk" data-a="hide" data-i="'+ri+'" title="Non mostrarlo più: sparisce da questa ricerca e non torna nelle prossime">✕ Nascondi</button>';
+          choice += '<a class="opn" href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">Apri annuncio</a>';
           return '<tr'+(hid?' class="hid"':'')+'>'+(photos ? photoCell(r, ri) : '')+'<td class="tt"><a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title||'Annuncio')+'</a>'+(mixNew && r['new'] && !hid ? ' <span class="newb">nuovo</span>' : '')+(hid ? ' <span class="newb off">nascosto</span>' : '')+(sub.length ? '<div class="sub">'+sub.join(' · ')+'</div>' : '')+eqLine+'<div class="mkr">'+choice+'</div></td>'
             + '<td class="num pr">'+fmt(r.price)+'</td><td class="num cp" data-u="km">'+fmt(r.km)+'</td><td class="num cp">'+(r.year||'')+'</td>'+(hasPw ? '<td class="num cp" data-u="CV">'+(r.power||'')+'</td>' : '')
             + '<td class="cp"'+(r.gsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.gsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(GEAR_TXT[r.gear]||'')+'</td><td class="cp"'+(r.fsrc==='titolo' ? ' title="Letto dalle sigle nel titolo"' : (r.fsrc==='scheda' ? ' title="Letto nella scheda dell\'annuncio"' : ''))+'>'+esc(FUEL_TXT[r.fuel]||'')+'</td><td class="cp">'+esc(r.country||'')+'</td><td class="cp">'+esc(r.site)+'</td></tr>';
@@ -2079,13 +2223,22 @@ if(typeof module!=='undefined') module.exports = CV;
   function okImg(u){ return typeof u === 'string' && /^https?:\/\//i.test(u) && !badImg[u]; }
   function rowPhotos(r){ var a = (r.imgs && r.imgs.length ? r.imgs : (r.img ? [r.img] : [])).filter(okImg); return a; }
   // AutoScout24 da' nell'elenco la foto piccola (250x188): la stessa foto esiste anche grande
-  function bigger(u){ return /autoscout24\.net\//.test(u) ? u.replace(/\/\d{2,4}x\d{2,4}\.(webp|jpg)$/, '/800x600.$1') : u; }
+  function bigger(u){
+    if(/autoscout24\.net\//.test(u)) return u.replace(/\/\d{2,4}x\d{2,4}\.(webp|jpg)$/, '/800x600.$1');
+    if(/img\.kleinanzeigen\.de\//.test(u)) return u.replace(/([?&]rule=\$_)(?:2|35)(\.(?:JPG|AUTO|PNG))/i, function(m, a, b){ return a+'59'+b; });
+    if(/img\.classistatic\.de\//.test(u)) return u.replace(/([?&]rule=mo-)(?:1[26]0|240|360)(\.jpg)/i, function(m, a, b){ return a+'640'+b; });
+    if(/img\.leboncoin\.fr\//.test(u)) return u.replace(/([?&]rule=)ad-(?:thumb|small)\b/i, function(m, a){ return a+'ad-image'; });
+    if(/images\.(?:marktplaats|2dehands|2ememain)\.[a-z]+\//.test(u)) return u.replace(/([?&]rule=ecg_mp_eps\$_)(?:14|82)\b/i, function(m, a){ return a+'83'; });
+    return u;
+  }
+  function narrow(){ return !!(window.matchMedia && window.matchMedia('(max-width:700px)').matches); }
   function photoCell(r, i){
     var a = rowPhotos(r);
     var n = Math.max(a.length, +r.nimg || 0);
     if(!a.length) return '<td class="ph">'+(LOCAL && r.k ? '<button type="button" class="phb phq" data-i="'+i+'">'+(r.img ? 'foto non disponibile' : 'senza foto in elenco')+'<span class="cnt">cerca le foto</span></button>'
       : '<div class="phnone">'+(r.img ? 'foto non disponibile' : 'senza foto in elenco')+'</div>')+'</td>';
-    return '<td class="ph"><button type="button" class="phb" data-i="'+i+'" aria-label="Apri le foto di '+esc(r.title||'questo annuncio')+'"><img src="'+esc(a[0])+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+    var big = narrow() ? bigger(a[0]) : a[0];
+    return '<td class="ph"><button type="button" class="phb" data-i="'+i+'" aria-label="Apri le foto di '+esc(r.title||'questo annuncio')+'"><img src="'+esc(badImg[big] ? a[0] : big)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
       + (n > 1 ? '<span class="cnt">'+n+' foto</span>' : '')+'</button></td>';
   }
   var box = {list:[], i:0, row:null};
@@ -2159,6 +2312,7 @@ if(typeof module!=='undefined') module.exports = CV;
   function closeBox(){ $('phBox').classList.remove('on'); $('phBig').removeAttribute('src'); if($('phThumbs')) $('phThumbs').innerHTML = ''; }
   function stepBox(d){ var n = box.i + d; if(n >= 0 && n < box.list.length){ box.i = n; showBig(); } }
   document.addEventListener('DOMContentLoaded', function(){  // i riquadri delle foto stanno in fondo alla pagina, dopo questo programma
+    if(REMOTE){ $('phClose').textContent = 'Chiudi'; $('phPrev').textContent = '\u2190'; $('phNext').textContent = '\u2192'; $('phPrev').setAttribute('aria-label', 'Foto precedente'); $('phNext').setAttribute('aria-label', 'Foto successiva'); }
     if(!$('phBox')) return;
     document.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('.phb');
@@ -2229,7 +2383,7 @@ if(typeof module!=='undefined') module.exports = CV;
   $('trimIn').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); trimChanged(); $('trimIn').blur(); } });
   custom = store('cv_custom') || [];
   if(LOCAL){
-    $('mode').textContent = REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'); $('mode').classList.add('on');
+    $('mode').textContent = CLOUD ? 'Online, versione '+(LOCAL.version||'') : REMOTE ? 'Dal telefono · collegato al computer' : 'Programma, versione '+(LOCAL.version||'precedente'); $('mode').classList.add('on');
     if(REMOTE){ var cb = $('customBox'); if(cb){ (cb.closest ? cb.closest('section') || cb : cb).classList.add('pconly'); } }
     api('/api/sites').then(function(j){ if(j && j.length){ custom = j; renderCustom(); renderLinks(); } }).catch(function(){});
   } else { $('go').textContent = 'Prepara i link'; if($('goFilters')) $('goFilters').hidden = true; }
@@ -2256,7 +2410,7 @@ if(typeof module!=='undefined') module.exports = CV;
     if(pend && pend.q && Date.now()-pend.t < 30000){  // la scheda si e' appena aggiornata mentre partiva una ricerca: la si riprende
       $('q').value = pend.q; parseAndRender(); setTimeout(startScan, 400);
     }
-    try{ $('q').focus(); }catch(e){}
+    try{ if(!REMOTE) $('q').focus(); }catch(e){}
   }
   document.addEventListener('change', function(e){ if(e.target && e.target.id === 'sortSel' && scan.data){ var v = e.target.value.split(':'); scan.sort = {k:v[0], dir:+v[1]}; renderScan(); } });
   document.addEventListener('click', function(e){ var th = e.target.closest && e.target.closest('th[data-s]'); if(th && scan.data){ var k = th.getAttribute('data-s'); scan.sort = {k:k, dir:scan.sort.k===k ? -scan.sort.dir : 1}; renderScan(); } });

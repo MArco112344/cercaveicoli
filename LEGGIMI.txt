@@ -1,4 +1,4 @@
-CERCAVEICOLI IMPORT
+CERCAVEICOLI LDA
 Ricerca di auto usate in Germania, Belgio, Francia, Spagna, Olanda, Austria
 e Lussemburgo.
 Gratuito: non serve nessun account.
@@ -169,6 +169,47 @@ USARLO DAL TELEFONO (dalla versione 3.1)
   collegamento acceso, si usa quello. Il computer in ufficio deve restare
   acceso con il programma aperto. Prima di scegliere il servizio guarda le
   sue condizioni: per le aziende di solito e' a pagamento.
+
+VERSIONE ONLINE: SENZA IL COMPUTER ACCESO (dalla versione 3.5)
+  Il programma puo' girare anche su un server: diventa un indirizzo che
+  apri dal telefono, da ovunque, con una password. Non serve che il
+  computer dell'ufficio sia acceso.
+  Come si mette online (una volta sola, con Render, piano gratuito):
+    1. Apri la pagina del programma su GitHub e premi "Deploy to Render".
+    2. Accedi a Render (va bene l'account GitHub).
+    3. Quando chiede CV_PASSWORD scrivi una password di almeno 8
+       caratteri: e' quella che servira' per entrare. Conferma.
+    4. Dopo qualche minuto il servizio e' attivo: l'indirizzo e' quello
+       che Render mostra in alto (https://....onrender.com).
+  Sul telefono: apri l'indirizzo, scrivi la password (vale 30 giorni) e
+  aggiungi la pagina alla schermata Home.
+  Che cosa cambia rispetto al computer:
+    - Il piano gratuito si ferma dopo 15 minuti senza richieste: alla
+      prima apertura ci mette circa un minuto a ripartire. E' anche piu'
+      lento di un computer.
+    - Molti siti di annunci rifiutano le letture che arrivano da un
+      server. Per quelli serve Bright Data: nelle impostazioni del
+      servizio (Environment) aggiungi BRIGHTDATA_API_KEY e
+      BRIGHTDATA_UNLOCKER_ZONE (gli stessi che usi sul computer). Poi
+      nella pagina, in Opzioni, c'e' la spunta per accenderlo e
+      spegnerlo. Bright Data costa a richiesta.
+    - Non c'e' il browser del computer: i siti che si leggevano solo con
+      quello passano da Bright Data, oppure si aprono dal link.
+    - Dalla pagina online si cerca e si guardano gli annunci. Chiave,
+      aggiornamenti, siti personalizzati e pagine incollate non ci sono.
+    - Gli annunci segnati (interessante / nascosto) restano sul telefono
+      da cui li segni: il server gratuito non ha un disco suo.
+    - Si aggiorna da sola quando esce una versione nuova, se il servizio
+      e' collegato al tuo GitHub.
+  Sicurezza:
+    - Senza la password non risponde niente, tranne la pagina di accesso.
+      Dopo 5 password sbagliate si ferma 5 minuti, poi 10, 20, fino a
+      un'ora.
+    - La chiave Bright Data sta solo nelle impostazioni del servizio:
+      dalla pagina non si vede e non si cambia.
+    - Per buttare fuori tutti cambia CV_PASSWORD nelle impostazioni del
+      servizio: i vecchi accessi smettono di valere.
+    - Scegli una password lunga e non usarla altrove.
 
 LE FOTO DEGLI ANNUNCI
   In tabella ogni annuncio ha la sua foto piccola. Passandoci sopra con il

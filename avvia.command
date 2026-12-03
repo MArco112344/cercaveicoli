@@ -1,5 +1,5 @@
 #!/bin/bash
-# Cercaveicoli Import per Mac: doppio clic per avviare.
+# Cercaveicoli LDA per Mac: doppio clic per avviare.
 cd "$(dirname "$0")" || exit 1
 PY=""
 for c in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 python3; do

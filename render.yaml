@@ -1,0 +1,12 @@
+# Cercaveicoli LDA online su Render. Si usa dal pulsante "Deploy to Render" nel README.
+# La password si scrive al momento della creazione del servizio; qui non c'e' nessun segreto.
+services:
+  - type: web
+    name: cercaveicoli
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    envVars:
+      - key: CV_PASSWORD
+        sync: false

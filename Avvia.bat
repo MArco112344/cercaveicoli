@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Cercaveicoli Import
+title Cercaveicoli LDA
 cd /d "%~dp0"
 
 if not exist "server.py" goto nofiles
@@ -73,17 +73,17 @@ set "CV_BAT=%~f0"
 set "CV_DIR=%~dp0"
 if exist "%~dp0collegamento_creato.txt" goto relaunch
 rem La prima volta mette sul desktop l'icona "Cercaveicoli" (una volta sola: se la cancelli non torna)
-powershell -NoProfile -Command "try { $d=[Environment]::GetFolderPath('Desktop'); $l=Join-Path $d 'Cercaveicoli.lnk'; if (-not (Test-Path $l)) { $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$env:CV_BAT; $s.WorkingDirectory=$env:CV_DIR; $s.WindowStyle=7; $s.IconLocation=$env:SystemRoot+'\System32\shell32.dll,22'; $s.Description='Cercaveicoli Import'; $s.Save() } } catch {}" >nul 2>nul
+powershell -NoProfile -Command "try { $d=[Environment]::GetFolderPath('Desktop'); $l=Join-Path $d 'Cercaveicoli.lnk'; if (-not (Test-Path $l)) { $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$env:CV_BAT; $s.WorkingDirectory=$env:CV_DIR; $s.WindowStyle=7; $s.IconLocation=$env:SystemRoot+'\System32\shell32.dll,22'; $s.Description='Cercaveicoli LDA'; $s.Save() } } catch {}" >nul 2>nul
 echo fatto> "%~dp0collegamento_creato.txt" 2>nul
 :relaunch
-start "Cercaveicoli Import" /min "%~f0"
+start "Cercaveicoli LDA" /min "%~f0"
 exit /b
 
 :go
 set "CV_LOOP=1"
 :again
 echo.
-echo  Cercaveicoli Import e' in funzione: il programma e' nel browser.
+echo  Cercaveicoli LDA e' in funzione: il programma e' nel browser.
 echo  Questa finestra serve solo a tenerlo acceso: chiudila per spegnerlo.
 echo.
 "%PYEXE%" %PYARGS% server.py
@@ -94,7 +94,7 @@ if errorlevel 1 goto failed
 exit
 
 :failed
-start "Cercaveicoli Import - errore" cmd /k "echo. & echo  Il programma si e' chiuso con un errore. & echo  Nella cartella del programma c'e' il file errore.txt: mandalo a chi ti segue il programma. & echo."
+start "Cercaveicoli LDA - errore" cmd /k "echo. & echo  Il programma si e' chiuso con un errore. & echo  Nella cartella del programma c'e' il file errore.txt: mandalo a chi ti segue il programma. & echo."
 exit
 
 :end
