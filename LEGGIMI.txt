@@ -88,6 +88,35 @@ OPTIONAL DEL VEICOLO (dalla versione 3.2)
       Sugli altri siti conta il titolo, e il resto e' "da verificare".
   Nel foglio per Excel l'ultima colonna riporta lo stato degli optional.
 
+ALLESTIMENTO: AMG LINE, S LINE, M SPORT... (dalla versione 3.3)
+  Scrivi l'allestimento nella riga di ricerca, come sempre:
+      glc 220 d amg line
+      audi a4 avant s line dal 2019
+      bmw 320d touring m sport
+  Prima queste parole dovevano stare nel TITOLO dell'annuncio, e le auto
+  che le avevano solo nella descrizione andavano perse. Ora:
+    - modello e motore (glc 220 d) devono stare nel titolo, come prima;
+    - l'allestimento vale se sta nel titolo OPPURE nella scheda
+      dell'annuncio (dotazioni e descrizione del venditore).
+  Il programma conosce: AMG Line, S line, M Sport, R-Line, ST-Line,
+  GT Line, N Line, RS Line, Night Paket, Black Edition, Premium Plus,
+  Luxury Line, Sport Line, R-Design, Avantgarde, Highline, Comfortline,
+  Trendline, Vignale, Xcellence. Capisce anche le scritture diverse:
+  "AMG-Line", "AMG Sportpaket", "M Paket", "S-Line".
+  Per qualsiasi altra parola o frase usa le virgolette nella riga:
+      golf 7 "fahrschule"
+  oppure la casella "Allestimento o altre parole" nel riquadro Optional
+  (piu' voci separate da virgola).
+  Che cosa fa il programma su Kleinanzeigen, Marktplaats, 2dehands,
+  2ememain, Leboncoin e mobile.de: oltre alla ricerca di prima ne fa una
+  seconda SENZA l'allestimento, e apre le schede degli annunci che non
+  lo hanno nel titolo. In tabella vale la stessa etichetta degli
+  optional: "v AMG Line", "AMG Line: non indicato" (scheda letta, non lo
+  nomina), "AMG Line: da verificare" (scheda non letta).
+  Le schede da aprire sono tante: in Opzioni alza "schede per sito" (fino
+  a 40) e le pagine da leggere. La ricerca dura di piu', ma alla seconda
+  volta le schede gia' lette non si riaprono.
+
 USARLO DAL TELEFONO (dalla versione 3.1)
   Il programma resta sul computer: e' il computer che legge i siti. Il
   telefono fa da schermo: scrivi l'auto, premi Cerca e vedi gli annunci a

@@ -69,9 +69,9 @@ BOOT = secrets.token_hex(6)  # cambia a ogni avvio: la pagina se ne accorge e si
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 MAX_PAGES_PER_SCAN = 60
-VERSION = '3.2'
+VERSION = '3.3'
 # Lettura diretta: il programma si presenta con il proprio nome, senza fingersi un browser
-UA = "CercaveicoliImport/3.2 (ricerca auto avviata dall'utente; poche pagine per sito)"
+UA = "CercaveicoliImport/3.3 (ricerca auto avviata dall'utente; poche pagine per sito)"
 ROBOT_NAME = 'cercaveicoliimport'
 DIRECT_GAP = float(os.environ.get('CV_DIRECT_GAP') or 1.2)  # secondi tra due letture dello stesso sito
 TEST_ORIGIN = os.environ.get('CV_TEST_ORIGIN', '').rstrip('/')  # solo per le prove
@@ -1203,6 +1203,53 @@ def equip_state(item, key, ptext):
     if key in (item.get('_eq') or ()) or equip_has(key, ptext):
         return 1
     return 0 if item.get('_eqn') else None
+
+
+# ---- allestimenti e frasi libere (AMG Line, S line, M Sport, "night paket"...): titolo oppure scheda ----
+TRIM_SYN = {  # come li scrivono gli annunci
+    'amg line': r'amg[\s\-_/.]*(?:line|sportpaket|sport[\s-]paket|paket|styling|pack(?:age|et)?)',
+    'm sport': r'm[\s\-_/.]*(?:sport(?:paket|pakket|[\s-]paket|[\s-]pakket|[\s-]pack(?:age)?)?|paket|pakket|technik)|msport\w*',
+    'night paket': r'night[\s\-_/.]*(?:paket|package|pack|edition)',
+}
+_TRIM_RE = {}
+
+
+def trim_key(p):
+    return ' '.join(re.findall(r'[a-z0-9]+', _plain(p)))[:40].strip()
+
+
+def crit_trims(crit):
+    out = []
+    for p in (crit.get('trim') or [])[:12]:
+        k = trim_key(p) if isinstance(p, str) else ''
+        if k and k not in out and len(out) < 6:
+            out.append(k)
+    return out
+
+
+def trim_has(key, ptext):
+    """True se il testo (gia' passato per _plain) nomina quell'allestimento o quella frase: parole intere, in ordine, unite o separate
+    da spazio, trattino, barra o punto ("AMG Line", "AMG-Line", "AMGLine"). Le negazioni non contano ("ohne AMG Line")."""
+    if not key or not ptext:
+        return False
+    rx = _TRIM_RE.get(key)
+    if rx is None:
+        body = TRIM_SYN.get(key) or r'[\s\-_/.]*'.join(re.escape(t) for t in key.split())
+        rx = _TRIM_RE[key] = re.compile(r'(?<![a-z0-9])(?:' + body + r')(?![a-z0-9])')
+        if len(_TRIM_RE) > 500:
+            _TRIM_RE.clear()
+    for m in rx.finditer(ptext):
+        if not EQUIP_NEG_RE.search(ptext[max(0, m.start() - 36):m.start()]):
+            return True
+    return False
+
+
+def trim_state(item, key, ptext):
+    """1 = titolo, indirizzo o scheda lo nominano; 0 = la scheda e' stata letta e non lo nomina; None = non si sa."""
+    w = item.get('_w') or {}
+    if w.get(key) == 1 or trim_has(key, ptext):
+        return 1
+    return 0 if (w.get(key) == 0 and item.get('_eqn')) else None
 OWNER1_RE = re.compile(r'(?<![a-z0-9])(?:unico\s+proprietario|uniproprietario|1\s?\.?\s?hand|erste[rn]?\s+hand|1\.\s?hd|premiere\s+main|1\s?(?:ere|re)\s+main|primera\s+mano|unico\s+dueno|'
                        r'un\s+solo\s+dueno|unico\s+propietario|1\s+eigenaar|1e\s+eigenaar|eerste\s+eigenaar|one\s+owner|1\s+owner|first\s+owner)(?![a-z0-9])')
 SEATS_RE = re.compile(r'(?<![a-z0-9])(\d)\s?-?\s?(?:posti|sitzer|sitze|sitzplatze|places|plazas|seater|seats|zits|zitplaatsen|zitter|pl)(?![a-z0-9])')
@@ -2758,6 +2805,12 @@ def judge(item, crit, trust=()):
         for key in crit.get('eq') or []:  # 'eq:tetto' = questa dotazione l'ha gia' filtrata il sito
             if key in EQUIP_RE and ('eq:' + key) not in trust and equip_state(item, key, ptext) != 1:
                 missing.append(EQUIP[key][0])
+    trims = crit_trims(crit)
+    if trims:
+        ptext2 = _plain(title + ' | ' + slug + ' | ' + card)
+        for key in trims:
+            if trim_state(item, key, ptext2) != 1:
+                missing.append(key)
     if crit.get('owners1') and 'owners' not in trust and not OWNER1_RE.search(_plain(text)):
         missing.append('unico proprietario')
     if crit.get('doors') in (3, 5) and 'doors' not in trust:
@@ -2802,7 +2855,17 @@ def judge_all(found, crit, trust=()):
                     if v is not None:
                         st[key] = v
             it['eq'] = st
-        for k in ('_txt', 'src', 'loose', 'more', '_eq', '_eqn'):
+        trims = crit_trims(crit)
+        if trims:  # lo stesso per l'allestimento: 1 = titolo o scheda lo nominano, 0 = scheda letta e non lo nomina; assente = da verificare
+            path = re.sub(r'[-_/+.]+', ' ', urlparse(it.get('url') or '').path)
+            ptext2 = _plain((it.get('title') or '') + ' | ' + path + ' ' + str(it.get('more') or '') + ' | ' + (it.get('_txt') or ''))
+            st = {}
+            for key in trims:
+                v = trim_state(it, key, ptext2)
+                if v is not None:
+                    st[key] = v
+            it['tr'] = st
+        for k in ('_txt', 'src', 'loose', 'more', '_eq', '_eqn', '_w'):
             it.pop(k, None)
         kept.append(it)
     return kept, dropped
@@ -3063,7 +3126,7 @@ def _same(a, b, field):
     return a == b
 
 
-def read_detail(html, url, item):
+def read_detail(html, url, item, trims=()):
     """Legge la scheda di un annuncio. Restituisce (dati, '') oppure (None, motivo) se la pagina non e' la sua scheda.
     dati: gear, fuel, power, km, year, seller, iva dove la scheda li dichiara; "text" = righe della scheda, dotazioni e
     descrizione del venditore (per dotazioni, colore, porte, posti, trazione, danni dichiarati); "more" = carrozzeria."""
@@ -3147,6 +3210,9 @@ def read_detail(html, url, item):
         found = [k for k in EQUIP if equip_has(k, eqtext)]
         if found:
             info['eq'] = found
+        if trims:  # allestimenti e frasi richieste: nelle stesse zone, piu' il titolo della scheda
+            src = eqtext + ' | ' + _plain(' '.join(doc.h1))
+            info['w'] = dict((k, 1 if trim_has(k, src) else 0) for k in trims)
     return info, ''  # anche vuoto: e' la scheda giusta, ma non dice nulla in piu'
 
 
@@ -3220,6 +3286,8 @@ def _merge_detail(raw, info):
         it['_eq'] = sorted(set(it.get('_eq') or []) | set(info['eq']))
     if info.get('eqn'):
         it['_eqn'] = 1
+    if info.get('w'):
+        it['_w'] = dict(info['w'])
     return it
 
 
@@ -3238,12 +3306,15 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
     with DETAILS_LOCK:
         paths = [p for p in paths if DETAIL_OFF.get((site, p[0]), 0) < time.time()]
     fails, swap = {}, {}
-    want_eq = bool(crit.get('eq'))
+    want_tr = crit_trims(crit)
+    want_eq = bool(crit.get('eq')) or bool(want_tr)
 
     def cached(key):
         info = detail_cached(key)
         if info is not None and want_eq and info.get('eqv') != EQUIP_VERSION:
             return None  # letta quando il programma non guardava gli optional, o con un elenco piu' corto
+        if info is not None and want_tr and info.get('eqn') and any(k not in (info.get('w') or {}) for k in want_tr):
+            return None  # per questo allestimento la scheda non e' ancora stata guardata
         return info
     planned = min(cap, sum(1 for x in todo if cached(mark_key(x['url'])) is None and DETAIL_BAD.get(mark_key(x['url']), 0) <= time.time()))
     for x in todo:
@@ -3251,13 +3322,18 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
             break
         key = mark_key(x['url'])
         info = cached(key)
+        part = detail_cached(key) if info is None else None
         if info is not None:
             stats['cache'] += 1
         elif DETAIL_BAD.get(key, 0) > time.time():
-            continue  # gia' provata da poco senza esito
+            if part is None:
+                continue  # gia' provata da poco senza esito
+            info = part
         elif stats['open'] >= cap or not paths:
             stats['left'] += 1
-            continue
+            if part is None:
+                continue
+            info = part
         else:
             stats['open'] += 1
             if progress:
@@ -3266,10 +3342,13 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
                 st, html, final = fetch(x['url'])
                 if st == 'ok':
                     page = html[-1] if isinstance(html, list) else html
-                    info, why = read_detail(page, final or x['url'], raw[url_key(x['url'])])
+                    info, why = read_detail(page, final or x['url'], raw[url_key(x['url'])], want_tr)
                     _diag(job, task, x['url'], 200, page, 'scheda: ' + ('letta' if info else why))
                     if info is not None:  # e' la scheda di questo annuncio (anche se non aggiunge nulla): la strada funziona
                         fails[name] = 0
+                        old = detail_cached(key)
+                        if old and old.get('w') and info.get('eqn'):  # quello che si sapeva degli altri allestimenti resta
+                            info['w'] = dict(old['w'], **(info.get('w') or {}))
                         detail_remember(key, info)
                         break
                     fails[name] = fails.get(name, 0) + 1
@@ -3288,6 +3367,8 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
                 if len(DETAIL_BAD) > 20000:
                     DETAIL_BAD.clear()
                 DETAIL_BAD[key] = time.time() + DETAIL_OFF_SECONDS
+        if not info and part:
+            info = part
         if not info:
             continue
         res, dropped = _judge_items(task, crit, [_merge_detail(raw[url_key(x['url'])], info)])
@@ -3301,7 +3382,7 @@ def complete_details(task, crit, job, kept, raw, paths, cap, progress=None):
             y['det'] = got
             swap[id(x)] = y
             stats['done'] += 1
-        elif (y.get('eq') or {}) != (x.get('eq') or {}):
+        elif (y.get('eq') or {}) != (x.get('eq') or {}) or (y.get('tr') or {}) != (x.get('tr') or {}):
             swap[id(x)] = y  # nulla di nuovo trovato, ma ora si sa che la scheda non nomina quell'optional
     out = [swap.get(id(x), x) for x in kept]
     with JOBS_LOCK:
@@ -3781,12 +3862,13 @@ def _add_results(job, items):
                 first['new'] = False  # la stessa auto era gia' uscita su quest'altro sito
             if first.get('unk') and not x.get('unk'):
                 first['unk'] = []  # l'altro sito dichiara anche i dati che qui mancavano
-            if isinstance(x.get('eq'), dict):  # optional: "c'e'" vince su "non indicato" e su "da verificare"
-                e = dict(first.get('eq') or {})
-                for k2, v2 in x['eq'].items():
-                    if (v2 and not e.get(k2)) or k2 not in e:
-                        e[k2] = v2
-                first['eq'] = e
+            for fld in ('eq', 'tr'):  # optional e allestimento: "c'e'" vince su "non indicato" e su "da verificare"
+                if isinstance(x.get(fld), dict):
+                    e = dict(first.get(fld) or {})
+                    for k2, v2 in x[fld].items():
+                        if (v2 and not e.get(k2)) or k2 not in e:
+                            e[k2] = v2
+                    first[fld] = e
             for f in ('year', 'gear', 'fuel', 'power', 'seller'):
                 if first.get(f) in (None, '') and x.get(f) not in (None, ''):
                     first[f] = x[f]
@@ -4156,7 +4238,8 @@ def export_csv(job):
         w.writerow([r.get('title', ''), r.get('price') or '', r.get('km') if r.get('km') is not None else '', r.get('year') or '',
                     GEAR_LABEL.get(r.get('gear'), ''), FUEL_LABEL.get(r.get('fuel'), ''), r.get('power') or '', r.get('country', ''), r.get('site', ''), r.get('seller', ''),
                     'si' if r.get('iva') else '', ', '.join(r.get('unk') or []), r.get('url', ''), 'si' if fav & set(item_keys(r)) else '', 'si' if r.get('new') else '', ', '.join(r.get('det') or []),
-                    '; '.join('%s: %s' % (EQUIP[k][0], {2: 'si', 1: 'si', 0: 'non indicato'}.get((r.get('eq') or {}).get(k), 'da verificare')) for k in want if k in EQUIP)])
+                    '; '.join(['%s: %s' % (EQUIP[k][0], {2: 'si', 1: 'si', 0: 'non indicato'}.get((r.get('eq') or {}).get(k), 'da verificare')) for k in want if k in EQUIP]
+                              + ['%s: %s' % (k, {1: 'si', 0: 'non indicato'}.get((r.get('tr') or {}).get(k), 'da verificare')) for k in crit_trims(job.get('criteria') or {})])])
     return ('﻿' + buf.getvalue()).encode('utf-8')
 
 

@@ -1,18 +1,18 @@
 {
- "version": "3.2",
- "note": "optional del veicolo: elenco da spuntare e, per ogni annuncio, c'e' / non indicato / da verificare",
+ "version": "3.3",
+ "note": "allestimento (AMG Line, S line, M Sport...) cercato anche nella scheda dell'annuncio, non solo nel titolo",
  "files": {
   "server.py": {
-   "sha256": "2ac2eb0e90d2a78a35b073a3fe563784feadda523bf338cdd5e773a4fca12388",
-   "size": 279311
+   "sha256": "c6505d9b51e4f8f23fcd08b08d608b197d37c9cdf01a373655b992644da714e9",
+   "size": 283326
   },
   "index.html": {
-   "sha256": "1b5ee5e25b375c02dcbbe43748b9356ef3fe90c6c4ec7a6c3ed6270b3fce5a6a",
-   "size": 179181
+   "sha256": "a81d4dbabd138ece842e7710be510c7669566c937a8cafbdaf15ecfe152b8ea8",
+   "size": 185075
   },
   "LEGGIMI.txt": {
-   "sha256": "0546f70a6c7059485cb74f98f158e5de8b57c7de07a8e0ccefb22260579eff9d",
-   "size": 23391
+   "sha256": "bafd437237565b9d60c7257fadd845797ed22353a94c9598e4a1fdb5ae5254ba",
+   "size": 25071
   },
   "cacert.pem": {
    "sha256": "d87887200c9a705dccc937b9b83b5e67e47024c4a4b7f9dd15700c72e0f55453",
